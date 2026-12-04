@@ -204,6 +204,17 @@ client can lie, so a clean report proves nothing. Behaviour cheats (kill aura, f
 server-side anticheat. `ALLOWED_SERVER_HOSTS` limits which servers may request a scan (the address
 typed into the client must match), so **add any test server's address there** or it reports "no scan reply".
 
+## Riptide + Depth Strider fix (`mixin/RiptideDepthStriderMixin`, `client/RiptideFix`)
+
+Fixes MC-136249 (riptiding through water with Depth Strider loses most of its speed). Depth
+Strider pulls `travelInWater`'s horizontal friction factor from 0.8 (0.9 sprinting) toward 0.546
+and compensates with swim speed, which doesn't help riptide momentum. While the local player is
+riptiding, the mixin restores the normal factor (`@ModifyVariable` on the first float local at the
+`getSpeed()` call; checked against 1.21.11 bytecode). Same approach as Thijmer's
+riptide-depth-strider-fix (CC0). Client-only: player movement is client-side, so no server change.
+Active only on a Crown server; the plugin can send `riptidefix off` (e.g. if a movement anticheat
+like Grim flags it), and the switch resets to on at disconnect.
+
 ## Resource-pack failure reporter (`com.github.NGoedix.videoplayer.packlog`)
 
 When a server-sent resource pack fails on a client, this uploads the tail of `logs/latest.log` to
