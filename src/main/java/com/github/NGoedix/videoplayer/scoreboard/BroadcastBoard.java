@@ -86,6 +86,7 @@ public final class BroadcastBoard {
     private static Raw shownRaw;
     private static Component title;
     private static List<BoardLine> lines = List.of();
+    private static List<String> shownKeys = List.of();
     private static int contentWidth;
 
     private static Raw pending;
@@ -129,6 +130,7 @@ public final class BroadcastBoard {
         shownRaw = null;
         pending = null;
         lines = List.of();
+        shownKeys = List.of();
         title = null;
         ROWS.clear();
         showAt = -1;
@@ -180,6 +182,12 @@ public final class BroadcastBoard {
                 }
                 if (raw.equals(shownRaw)) {
                     pending = null;
+                } else if (raw.title().equals(shownRaw.title()) && raw.names().size() == lines.size()
+                        && keysOf(parse(raw, font)).equals(shownKeys)) {
+                    // Only the text changed (a timer ticking, points going up): show it right away. Waiting for the
+                    // board to settle is only for rows coming, going or changing places - a timer that changes every
+                    // tick never settles, and was shown four times a second.
+                    commit(raw, font, now, false);
                 } else {
                     if (pending == null) pendingFirst = now;
                     if (!raw.equals(pending)) {
@@ -227,21 +235,36 @@ public final class BroadcastBoard {
 
     // ------------------------------------------------------------------ what changed
 
-    private static void commit(Raw raw, Font font, long now, boolean first) {
-        List<BoardLine> next = new ArrayList<>(raw.names().size());
-        List<String> keys = new ArrayList<>(raw.names().size());
-        Set<String> used = new HashSet<>();
-        int spacer = font.width(": ");
-        int width = font.width(raw.title());
+    private static List<BoardLine> parse(Raw raw, Font font) {
+        List<BoardLine> out = new ArrayList<>(raw.names().size());
         for (int i = 0; i < raw.names().size(); i++) {
-            BoardLine line = BoardLine.of(raw.names().get(i), raw.scores().get(i), font);
-            width = Math.max(width, line.nameWidth + (line.scoreWidth > 0 ? spacer + line.scoreWidth : 0));
-            // standings rows are followed by team, everything else by where it is
+            out.add(BoardLine.of(raw.names().get(i), raw.scores().get(i), font));
+        }
+        return out;
+    }
+
+    /** What each row is followed by: standings rows by their team, everything else by where it is. */
+    private static List<String> keysOf(List<BoardLine> ls) {
+        List<String> keys = new ArrayList<>(ls.size());
+        Set<String> used = new HashSet<>();
+        for (int i = 0; i < ls.size(); i++) {
+            BoardLine line = ls.get(i);
             String key = line.team != null ? "team:" + line.team : "line:" + i;
             if (!used.add(key)) key = "line:" + i;
             used.add(key);
-            next.add(line);
             keys.add(key);
+        }
+        return keys;
+    }
+
+    private static void commit(Raw raw, Font font, long now, boolean first) {
+        List<BoardLine> next = parse(raw, font);
+        List<String> keys = keysOf(next);
+        Set<String> used = new HashSet<>(keys);
+        int spacer = font.width(": ");
+        int width = font.width(raw.title());
+        for (BoardLine line : next) {
+            width = Math.max(width, line.nameWidth + (line.scoreWidth > 0 ? spacer + line.scoreWidth : 0));
         }
 
         int known = 0;
@@ -300,6 +323,7 @@ public final class BroadcastBoard {
         pending = null;
         title = raw.title();
         lines = next;
+        shownKeys = keys;
         contentWidth = width;
     }
 
@@ -322,14 +346,18 @@ public final class BroadcastBoard {
 
         int guiW = g.guiWidth();
         int guiH = g.guiHeight();
-        // where the game puts its sidebar: vertically around the middle, against the right edge
-        int bottom = Math.round(guiH / 2f + panelH / 3f);
+        // Against the right edge, the whole box centred on the middle of the screen: where the "vanilla" sidebar sat in
+        // the owner's own client (measured from screenshots, 2026-12-17; something there centres it). Plain vanilla
+        // puts it a little higher (bottom = middle + a third of the lines).
+        float boxH = panelH + TITLE_H + 4;     // title band, accent line + gap, the rows, bottom padding
         int right = guiW - 2;
         int textLeft = Math.round(right - PAD - panelW);
         int left = textLeft - PAD;
-        int bodyTop = Math.round(bottom - panelH);
-        int accentY = bodyTop - 2;
-        int top = accentY - TITLE_H;
+        // (never off the top on a small window)
+        int top = Math.max(2, Math.round(guiH / 2f - boxH / 2f));
+        int accentY = top + TITLE_H;
+        int bodyTop = accentY + 2;
+        int bottom = Math.round(bodyTop + panelH);
         int bodyBottom = bottom + 2;
         int boxW = right - left;
 

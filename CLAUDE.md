@@ -67,14 +67,16 @@ animated like a sports-broadcast standings box:
 
 - Rounded (2 px) box, darker title band, a 1 px accent line (the bottom row of the title band, edge to edge) in the viewer's team colour (Crown yellow without one);
   slides in/out, resizes smoothly, and deals its lines in one by one when the layout is new (another game/title).
-- Line sets are debounced (`DEBOUNCE_MS`): FastBoard sends one line per packet, so a half-updated board is never
+- Text-only changes (same rows in the same places: a ticking timer, points) are shown at once. Rows coming, going or
+  changing places are debounced (`DEBOUNCE_MS`): FastBoard sends one line per packet, so a half-updated board is never
   animated.
 - `BoardLine` recognises **team standings rows** by the shape the server's Skript writes
   (`scoreboardManager.sk`, `scoreboards/hub.sk`): `" 1. <icon> <team>.......1234<coin>"`, with `-`/`→` instead of the
   place and `???` when hidden. Those rows are tracked by team, not by line: an overtake slides the rows past each
   other (rows under a moving one are simply not drawn there, so the box keeps one opacity), the climber gets a sweep in its colour (gold for a new leader), and
   points count up or down to their new value. Everything else is drawn as it comes.
-- If the server's line format changes, update `BoardLine.STANDING` — rows it no longer recognises just stop animating.
+- Standings rows need 2+ dots before the points and no `:`/`.` after them, so Ace Race's time rows
+  (`1. Name.....00:12.35`) stay plain lines. If the server's line format changes, update `BoardLine.STANDING` — rows it no longer recognises just stop animating.
 - Lines are read through `StringDecomposer.iterateFormatted`, i.e. with legacy `§x` codes applied and removed. SkBee's
   FastBoard names every line after a colour code (`§0`..`§f`) that ends up at the end of the line; read raw, a digit
   in it was taken for the points, so every points change looked like a different team (old row faded out, new one in).

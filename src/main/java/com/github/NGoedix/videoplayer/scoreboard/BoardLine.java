@@ -23,8 +23,10 @@ import java.util.regex.Pattern;
  */
 final class BoardLine {
 
+    // At least two dots before the points, and nothing with ':' or '.' after them: Ace Race's race rows look much the
+    // same (" 1. Name.....00:12.35", " 2. Name.....+1.23") but carry a time, and must stay plain lines.
     private static final Pattern STANDING = Pattern.compile(
-            "^\\s*(?:(\\d{1,2})\\.|-|\u2192)\\s*(.+?)\\.*[^0-9?.]*?(\\d{1,15}|\\?{3})[^0-9]*$");
+            "^\\s*(?:(\\d{1,2})\\.|-|\u2192)\\s*(.+?)\\.{2,}[^0-9?.:]{0,3}(\\d{1,15}|\\?{3})[^0-9:.]*$");
 
     record Run(String text, Style style) {}
 
