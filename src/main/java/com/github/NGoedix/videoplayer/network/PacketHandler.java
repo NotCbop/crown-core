@@ -7,6 +7,7 @@ import com.github.NGoedix.videoplayer.killfeed.KillFeed;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedChatListener;
 import com.github.NGoedix.videoplayer.loading.LoadingScreen;
 import com.github.NGoedix.videoplayer.network.packet.PlayBroadcastMessage;
+import com.github.NGoedix.videoplayer.scoreboard.BroadcastBoard;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -14,7 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 /**
  * The {@code crown:play} plugin channel shared with the CrownChampionshipUtils Paper plugin: plain
  * UTF-8 bodies (see {@link PlayBroadcastMessage}). S2C: {@code killfeed on|off}, {@code killmsg <text>},
- * {@code blockf1 on|off}, {@code loadscreen;...}, {@code acscan;...}. C2S: {@code version;<mod version>},
+ * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}. C2S: {@code version;<mod version>},
  * {@code acreport;...}.
  */
 public class PacketHandler {
@@ -49,6 +50,15 @@ public class PacketHandler {
                 String[] kf = body.split("\\s+");
                 boolean on = kf.length < 2 || parseOnOff(kf[1]);
                 context.client().execute(() -> KillFeed.setEnabled(on));
+                return;
+            }
+
+            // "board on|off" — server-side switch between the broadcast-style scoreboard and the vanilla sidebar.
+            if (body.regionMatches(true, 0, "board", 0, "board".length())
+                    && (body.length() == "board".length() || Character.isWhitespace(body.charAt("board".length())))) {
+                String[] bd = body.split("\\s+");
+                boolean on = bd.length < 2 || parseOnOff(bd[1]);
+                context.client().execute(() -> BroadcastBoard.setServerEnabled(on));
                 return;
             }
 
