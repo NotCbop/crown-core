@@ -58,6 +58,36 @@ expected. There is no access widener.
 - `client/CrownServer.java`, `client/HideUiBlocker.java` — Crown-server detection, F1 block.
 - `packlog/` + `mixin/` — resource-pack handling and the packet-error fix (see below).
 
+## Broadcast scoreboard (`com.github.NGoedix.videoplayer.scoreboard`)
+
+On Crown servers the sidebar is drawn by the mod instead of the game (`mixin/GuiSidebarMixin` cancels
+`Gui#renderScoreboardSidebar` when `BroadcastBoard.render` returns true). It shows exactly what the server put on
+the scoreboard (same objective, same lines, fonts and colours; read every frame the way vanilla does), restyled and
+animated like a sports-broadcast standings box:
+
+- Rounded (2 px) box, darker title band, a 1 px accent line (the bottom row of the title band, edge to edge) in the viewer's team colour (Crown yellow without one);
+  slides in/out, resizes smoothly, and deals its lines in one by one when the layout is new (another game/title).
+- Text-only changes (same rows in the same places: a ticking timer, points) are shown at once. Rows coming, going or
+  changing places are debounced (`DEBOUNCE_MS`): FastBoard sends one line per packet, so a half-updated board is never
+  animated.
+- `BoardLine` recognises **team standings rows** by the shape the server's Skript writes
+  (`scoreboardManager.sk`, `scoreboards/hub.sk`): `" 1. <icon> <team>.......1234<coin>"`, with `-`/`→` instead of the
+  place and `???` when hidden. Those rows are tracked by team, not by line: an overtake slides the rows past each
+  other (rows under a moving one are simply not drawn there, so the box keeps one opacity), the climber gets a sweep in its colour (gold for a new leader), and
+  points count up or down to their new value. Everything else is drawn as it comes.
+- Standings rows need 2+ dots before the points and no `:`/`.` after them, so Ace Race's time rows
+  (`1. Name.....00:12.35`) stay plain lines. If the server's line format changes, update `BoardLine.STANDING` — rows it no longer recognises just stop animating.
+- Lines are read through `StringDecomposer.iterateFormatted`, i.e. with legacy `§x` codes applied and removed. SkBee's
+  FastBoard names every line after a colour code (`§0`..`§f`) that ends up at the end of the line; read raw, a digit
+  in it was taken for the points, so every points change looked like a different team (old row faded out, new one in).
+- Switches: the player's `/crownboard on|off` (`BoardToggle`, `config/crown-board.properties`) and the server's
+  `board on|off` body on `crown:play` (back on after a disconnect). Off restores the client's usual sidebar.
+- While Crown Board is active, `GuiSidebarMixin` captures the current sidebar before drawing the HUD.
+  `ScoreboardMixin` hides the default and team sidebar slots from other HUD layers for that draw only.
+  Dawn checks sidebar visibility earlier in `GameRenderer`. `BroadcastBoard.isDawnVisibilityCheck` identifies
+  its boolean helper by package and signature so Dawn can still refresh its cached rows while hidden.
+  The tab list, below-name objectives and scoreboard updates outside HUD rendering still see the real data.
+
 ## Kill feed (`com.github.NGoedix.videoplayer.killfeed`)
 
 A vanilla `GuiGraphics` HUD reproduction of the kill feed from the Trident mod
@@ -203,6 +233,21 @@ process (no process list, no disk scanning) and sends file names only, never pat
 client can lie, so a clean report proves nothing. Behaviour cheats (kill aura, fly) need a
 server-side anticheat. `ALLOWED_SERVER_HOSTS` limits which servers may request a scan (the address
 typed into the client must match), so **add any test server's address there** or it reports "no scan reply".
+
+## Update gate in the server list (`update/CrownUpdateGate.java`)
+
+Outdated players are stopped before they join, not only kicked after. The server's Skript
+(`util/crownVersionPing.sk`, called from `on server list ping`) appends a single space to the MOTD whose **insertion**
+(shift-click text, never displayed) is `crowncore:<version>|<download url>`, taken from the CrownChampionshipUtils
+config `mod-version.required` / `download-url`, only while `mod-version.action` is `kick`. The mod reads it from
+`ServerData.motd` after the ping:
+
+- `mixin/ServerEntryMixin` (`ServerSelectionList.OnlineServerEntry#renderContent`, TAIL) covers the entry with a dark red
+  box, a big barrier at each end and "CrownCore update required / You have X, this server needs Y".
+- `mixin/ConnectScreenMixin` (`ConnectScreen#startConnecting`, HEAD — every way of joining ends there) cancels the
+  connection and opens a `ConfirmScreen` with "Get the update" (opens the URL) / "Back".
+- Versions compare part by part as numbers (`1.1.10` > `1.1.9`). Mod builds before 1.1.3 do not know the marker, and
+  direct connect / a list that was never refreshed has no ping, so the plugin's join check stays as the fallback.
 
 ## Resource-pack failure reporter (`com.github.NGoedix.videoplayer.packlog`)
 

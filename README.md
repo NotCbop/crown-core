@@ -1,97 +1,147 @@
-# Crown Championship Utilities
+# Crown Core
 
-The official client mod for the **Crown Championship** server, on **Minecraft 1.21.11** (Fabric).
-Install it to get the full Crown Championship experience: in‑world video screens and a clean,
-team‑coloured **kill feed HUD** during PvP games.
+The official client mod for the **Crown Championship** server, built for **Minecraft 1.21.11** using Fabric.
+
+Install Crown Core to get the full Crown Championship experience: a team-coloured **kill feed**, a live
+**broadcast-style scoreboard**, animated **game loading screens**, and resource-pack error reporting.
 
 ---
 
 ## ✨ What it adds
 
 ### 💀 Kill feed HUD
-- A polished, team‑coloured kill feed showing **attacker → method → victim**, with inline player
-  heads, kill‑method icons, and kill‑streak / assist badges.
-- Pill backgrounds use each player's **team colour**; `(YOU)` highlights your own kills and deaths.
-- Shows the same kills for **everyone in the game**, and the Crown Championship server hides it
-  automatically during non‑PvP rounds.
 
-### 📺 Video screens
-- Lets the Crown Championship server play videos and live streams on your screen during events
-  (intros, trailers, lobby content), powered by the WaterMedia / VLC backend.
+* A polished, team-coloured kill feed showing **attacker → method → victim**, with inline player heads, kill-method
+  icons, and kill-streak or assist badges. (Thank you Pe3ep)
+* Your own kills and deaths are marked **(YOU)**.
+* The server hides it automatically during non-PvP games.
 
-### 🧾 Resource‑pack failure reporter
-- If the Crown Championship resource pack fails to apply, the mod uploads the relevant log tail to
-  [mclo.gs](https://mclo.gs/) and posts a clickable + copyable link in chat, so staff can quickly
-  work out why your pack didn't load.
+![Kill Feed Example (Credit Pe3ep)](https://cdn.modrinth.com/data/cached_images/7f9a0186174f124c7e944250b7eae64ab8a93c82.png)
+
+### 📊 Broadcast-style scoreboard
+
+* The sidebar is redrawn like a sports broadcast: a rounded box with an accent line in your team's colour.
+* When a team overtakes another, their rows slide past each other, and the climber gets a sweep in its colour
+  (gold for a new leader).
+* Points count up or down to their new total instead of jumping.
+* The board slides in and out, and a new game's lines deal in one after another.
+* It shows exactly what the server puts on the scoreboard; only the look and the motion change.
+
+### 🎬 Game loading screens
+
+* Animated loading screens between games, with the game's icon, title and a progress bar, over clips from that game.
+
+### 🚧 Update check in the server list
+
+* If the server needs a newer Crown Core than yours, its entry in your server list is blocked off with barriers and
+  shows which version you need.
+* Trying to join opens a screen with the download link instead, so you update before joining rather than getting
+  kicked.
+
+### 🧾 Resource-pack failure reporter
+
+* If the Crown Championship resource pack fails to apply, the mod uploads the relevant section of your log to
+  [mclo.gs](https://mclo.gs/).
+* A clickable and copyable link is then posted in chat, so staff can quickly work out why the pack failed to load.
+
+### 🛡️ Fewer disconnects
+
+* A malformed packet from the server is logged instead of throwing you out with a "Network Protocol Error".
 
 ---
 
 ## 📦 Requirements
 
-| Dependency | Version | Notes |
-|---|---|---|
-| **Fabric Loader** | ≥ 0.16.0 | |
-| **Fabric API** | for 1.21.11 | Required |
-| **Java** | 21+ | |
-| **WaterMedia** | 2.1.37 | **Optional** — only needed for the video/radio features. Without it the mod still loads and the kill feed works; video just stays disabled. |
-
-`java-youtube-downloader` is bundled inside the mod jar, so there's nothing extra to download.
-
-> If you only want the kill feed, you can skip WaterMedia entirely. Install it (2.1.37) only if you
-> want in‑world video/radio playback.
+| Dependency        |               Version | Notes    |
+| ----------------- | --------------------: | -------- |
+| **Fabric Loader** |              ≥ 0.16.0 | Required |
+| **Fabric API**    | For Minecraft 1.21.11 | Required |
+| **Java**          |                  21+ | Required |
 
 ---
 
 ## 🚀 Installation
 
 1. Install **Fabric Loader** for Minecraft 1.21.11.
-2. Download **Fabric API** (required). Optionally also grab **WaterMedia 2.1.37** if you want the
-   video/radio features.
-3. Drop those jars **plus this mod's jar** into your `mods` folder.
-4. Launch the game and join the Crown Championship server — accept the server resource pack when
-   prompted (the kill feed fonts and icons come from it).
+2. Download **Fabric API** for Minecraft 1.21.11.
+3. Place both the Fabric API jar and the Crown Core jar inside your Minecraft `mods` folder.
+4. Launch the game and join the Crown Championship server.
+
+The server resource pack is accepted for you automatically: the kill feed fonts, icons and other assets come from it.
+
+### Updating
+
+Download the new jar, **delete the old Crown Core jar** from your `mods` folder, and restart the game. The server
+tells you when an update is required.
 
 ---
 
 ## 🎮 Commands
 
-The only command you'll use as a player:
-
-```
-/killfeed side    # flip the kill feed to the left or right edge of your screen
+```text
+/killfeed <on|off>
 ```
 
-Everything else (whether the feed shows, which videos play) is handled by the Crown Championship
-server.
+Shows or hides the kill feed on your screen. Your choice is saved.
 
-### Video controls (when a video allows them)
-| Action | Keys |
-|---|---|
-| Close video | `Shift` + `Esc` |
-| Forward / Backward | `Shift` + `→` / `Shift` + `←` |
-| Pause | `Shift` + `Space` |
-| Mute | `M` |
-| Volume up / down | `↑` / `↓` |
+```text
+/killfeed side
+```
+
+Moves the kill feed between the left and right sides of your screen.
+
+```text
+/crownboard <on|off>
+```
+
+Turns Crown Board on or off. Switching it off restores your client's usual sidebar. Your choice is saved.
+
+---
+
+## 📡 What the mod tells the server
+
+So that you know exactly what it shares:
+
+* **Your Crown Core version**, so the server can tell you when an update is required.
+* **Anti-cheat check:** only when the official Crown Championship server asks, the mod reports what is loaded in your
+  game: your installed mods and their versions, the key bindings that mods added, and the file names (never the folder
+  paths) of Java agents and native libraries. It stays inside Minecraft: it does not look at other programs or scan your
+  files.
 
 ---
 
 ## ❓ FAQ
 
-**The kill feed icons / player heads don't show.**
-Make sure you accepted the Crown Championship resource pack — the kill‑method fonts and name fonts
-are supplied by it. Heads and team colours only appear for players currently online.
+### The kill feed icons or player heads do not appear.
 
-**Can I use this on other servers?**
-This mod is built specifically for the Crown Championship server. The kill feed relies on the
-server's death messages, resource pack, and companion plugin, so it won't do anything meaningful
-elsewhere.
+The kill-method icons and custom fonts come from the Crown Championship resource pack, so check that it loaded (if it
+failed, the mod posts a log link in chat for staff).
+
+Player heads and team colours only appear for players who are currently online.
+
+### Can I use this mod on other servers?
+
+Yes, it is safe to keep installed, but Crown Core is built for the Crown Championship server. The kill feed, the
+scoreboard and the loading screens only switch on there; everywhere else you get the normal vanilla HUD.
+
+Good to know: with Crown Core installed, server resource packs are accepted automatically on **every** server, not
+only on Crown Championship.
 
 ---
 
-## 🙏 Credits & license
+## 🙏 Credits and license
 
-- Author: **cbop**
-- Video/audio backend: **WaterMedia** by the WaterMedia Team.
-- Kill feed look inspired by the Trident mod, reimplemented for vanilla `GuiGraphics`.
+* Original **Video Player** mod by **NGoedix**: https://github.com/NGoedix/WatchVideoMod
+* Kill feed design inspired by the **[Trident](https://modrinth.com/mod/trident-mcci)** mod and reimplemented using
+  vanilla `GuiGraphics`; kill feed screenshot by **Pe3ep**
+* Loading screen textures from the **Celestesium** mod (MIT), recoloured
+* Video decoding by **[JCodec](https://github.com/jcodec/jcodec)**
 
-Released under **CC0‑1.0**.
+Released under the **CC0-1.0** license.
+
+---
+
+## ⚠️ Development notice
+
+Some features in this mod were created with the assistance of AI while I continue learning Java. The code is still
+reviewed, tested, and maintained for use on the Crown Championship server.
