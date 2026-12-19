@@ -94,7 +94,7 @@ Moves the kill feed between the left and right sides of your screen.
 /crownboard <on|off>
 ```
 
-Switches between the broadcast-style scoreboard and the normal vanilla one. Your choice is saved.
+Turns Crown Board on or off. Switching it off restores your client's usual sidebar. Your choice is saved.
 
 ---
 

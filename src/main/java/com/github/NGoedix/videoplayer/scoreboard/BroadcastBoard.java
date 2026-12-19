@@ -4,6 +4,7 @@ import com.github.NGoedix.videoplayer.client.CrownServer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,6 +18,7 @@ import net.minecraft.world.scores.PlayerScoreEntry;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -37,7 +39,7 @@ import java.util.Set;
  *   <li>when a team's points change, the number counts up or down to the new value.</li>
  * </ul>
  * It only takes over on Crown servers ({@link CrownServer}), and both the server ({@code board on|off} on
- * {@code crown:play}) and the player ({@code /crownboard on|off}) can switch it back to the vanilla sidebar.
+ * {@code crown:play}) and the player ({@code /crownboard on|off}) can switch it back to the client's sidebar.
  * Hooked in by {@code GuiSidebarMixin}.
  */
 @Environment(EnvType.CLIENT)
@@ -144,24 +146,77 @@ public final class BroadcastBoard {
 
     // ------------------------------------------------------------------ entry point
 
+    private record Sidebar(Scoreboard board, String self, Objective objective) {}
+    private static final ThreadLocal<Sidebar> HUD_SIDEBAR = new ThreadLocal<>();
+    private static final boolean DAWN = FabricLoader.getInstance().isModLoaded("dawn");
+    private static final StackWalker CALLERS = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+    private static final MethodType DAWN_VISIBILITY = MethodType.methodType(boolean.class, Minecraft.class);
+
+    /**
+     * Other clients can draw a second sidebar before or after the vanilla sidebar hook. Read the
+     * real objective at the start of each HUD pass, then hide its slots from other layers.
+     * Never clear the actual slots or interfere with packet handling, ticks or other threads.
+     */
+    public static void withSidebar(Runnable drawHud) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!active() || mc.level == null || mc.player == null || HUD_SIDEBAR.get() != null) {
+            drawHud.run();
+            return;
+        }
+
+        Scoreboard board = mc.level.getScoreboard();
+        String self = mc.player.getScoreboardName();
+        HUD_SIDEBAR.set(new Sidebar(board, self, sidebarObjective(board, self)));
+        try {
+            drawHud.run();
+        } finally {
+            HUD_SIDEBAR.remove();
+        }
+    }
+
+    public static boolean ownsSidebar(Scoreboard board) {
+        Sidebar sidebar = HUD_SIDEBAR.get();
+        if (sidebar != null) return sidebar.board() == board;
+        if (!DAWN || !active()) return false;
+
+        // Dawn also draws in GameRenderer before Gui.render. Only inspect calls on
+        // the render thread for the current world's board while Crown Board is on.
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isSameThread() || mc.player == null || mc.level == null || mc.level.getScoreboard() != board) {
+            return false;
+        }
+        return CALLERS.walk(frames -> frames
+                .skip(1) // ownsSidebar
+                .dropWhile(f -> f.getDeclaringClass() == Scoreboard.class)
+                .findFirst()
+                .map(BroadcastBoard::isDawnVisibilityCheck)
+                .orElse(false));
+    }
+
+    private static boolean isDawnVisibilityCheck(StackWalker.StackFrame caller) {
+        // Dawn obfuscates method names. Its visibility check takes Minecraft and
+        // returns boolean. Let its Objective lookup keep the cache fresh for /crownboard off.
+        String name = caller.getClassName();
+        return (name.startsWith("net.digitalingot.feather.") || name.startsWith("gg.dawn.feather."))
+                && DAWN_VISIBILITY.equals(caller.getMethodType());
+    }
+
     /**
      * Called instead of the game's sidebar drawing. Returns false to leave the sidebar to the game (not a Crown
      * server, switched off, not in a world).
      */
     public static boolean render(GuiGraphics g) {
-        if (!active()) {
+        Sidebar sidebar = HUD_SIDEBAR.get();
+        if (sidebar == null) {
             if (shownRaw != null) reset();
             return false;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return false;
 
         long now = now();
         float dt = lastFrame < 0 ? 16f : Math.min(100f, now - lastFrame);
         lastFrame = now;
-        Font font = mc.font;
-        Scoreboard sb = mc.level.getScoreboard();
-        Objective objective = sidebarObjective(sb, mc.player.getScoreboardName());
+        Font font = Minecraft.getInstance().font;
+        Objective objective = sidebar.objective();
 
         if (objective == null) {
             if (shownRaw == null) return true;
@@ -201,7 +256,7 @@ public final class BroadcastBoard {
             }
         }
 
-        draw(g, font, sb, mc.player.getScoreboardName(), now, dt);
+        draw(g, font, sidebar.board(), sidebar.self(), now, dt);
         return true;
     }
 

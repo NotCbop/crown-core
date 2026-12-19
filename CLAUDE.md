@@ -81,7 +81,12 @@ animated like a sports-broadcast standings box:
   FastBoard names every line after a colour code (`§0`..`§f`) that ends up at the end of the line; read raw, a digit
   in it was taken for the points, so every points change looked like a different team (old row faded out, new one in).
 - Switches: the player's `/crownboard on|off` (`BoardToggle`, `config/crown-board.properties`) and the server's
-  `board on|off` body on `crown:play` (back on after a disconnect). Off = the vanilla sidebar.
+  `board on|off` body on `crown:play` (back on after a disconnect). Off restores the client's usual sidebar.
+- While Crown Board is active, `GuiSidebarMixin` captures the current sidebar before drawing the HUD.
+  `ScoreboardMixin` hides the default and team sidebar slots from other HUD layers for that draw only.
+  Dawn checks sidebar visibility earlier in `GameRenderer`. `BroadcastBoard.isDawnVisibilityCheck` identifies
+  its boolean helper by package and signature so Dawn can still refresh its cached rows while hidden.
+  The tab list, below-name objectives and scoreboard updates outside HUD rendering still see the real data.
 
 ## Kill feed (`com.github.NGoedix.videoplayer.killfeed`)
 

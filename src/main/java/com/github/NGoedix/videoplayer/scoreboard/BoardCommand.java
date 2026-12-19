@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Client-side {@code /crownboard on|off}: the player's own choice between the broadcast-style scoreboard and the
- * vanilla sidebar (saved by {@link BoardToggle}). The server can also switch it off for everyone with a
+ * client's sidebar (saved by {@link BoardToggle}). The server can also switch it off for everyone with a
  * {@code board on|off} body on {@code crown:play}.
  */
 public final class BoardCommand {
@@ -26,7 +26,7 @@ public final class BoardCommand {
                         }))
                         .then(ClientCommandManager.literal("off").executes(ctx -> {
                             BroadcastBoard.setUserEnabled(false);
-                            feedback(ctx.getSource(), "Vanilla scoreboard. Use /crownboard on to switch back.");
+                            feedback(ctx.getSource(), "Crown scoreboard off. Use /crownboard on to switch back.");
                             return 1;
                         }))));
     }
