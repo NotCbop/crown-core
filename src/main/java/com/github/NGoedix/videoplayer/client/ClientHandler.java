@@ -1,6 +1,7 @@
 package com.github.NGoedix.videoplayer.client;
 
 import com.github.NGoedix.videoplayer.Reference;
+import com.github.NGoedix.videoplayer.combat.ArrowPrediction;
 import com.github.NGoedix.videoplayer.killfeed.KillFeed;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedAssets;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedChatListener;
@@ -26,6 +27,7 @@ public class ClientHandler implements ClientModInitializer {
         Reference.LOGGER.info("Initializing Client");
 
         PacketHandler.registerClientReceiver();
+        ArrowPrediction.register();
 
         // Detects whether the server runs the CrownChampionshipUtils plugin; Crown features
         // (kill feed etc.) stay dormant everywhere else.

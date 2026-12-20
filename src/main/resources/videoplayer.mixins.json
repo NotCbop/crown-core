@@ -4,6 +4,11 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
+    "BowReleaseMixin",
+    "ArrowRenderMixin",
+    "ArrowDebugMixin",
+    "ArrowTrailMixin",
+    "BowSoundMixin",
     "ConnectScreenMixin",
     "GuiSidebarMixin",
     "PacketErrorMixin",
