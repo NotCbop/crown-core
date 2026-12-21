@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
  * Client-side {@code /crownboard on|off}: the player's own choice between the broadcast-style scoreboard and the
  * client's sidebar (saved by {@link BoardToggle}). The server can also switch it off for everyone with a
  * {@code board on|off} body on {@code crown:play}.
+ * <p>
+ * {@code /crownboard edit} opens {@link BoardEditScreen} to move and resize it with the mouse,
+ * {@code /crownboard reset} puts it back where it was (right edge, centred, normal size).
  */
 public final class BoardCommand {
 
@@ -27,6 +30,16 @@ public final class BoardCommand {
                         .then(ClientCommandManager.literal("off").executes(ctx -> {
                             BroadcastBoard.setUserEnabled(false);
                             feedback(ctx.getSource(), "Crown scoreboard off. Use /crownboard on to switch back.");
+                            return 1;
+                        }))
+                        .then(ClientCommandManager.literal("edit").executes(ctx -> {
+                            BoardEditScreen.open();
+                            return 1;
+                        }))
+                        .then(ClientCommandManager.literal("reset").executes(ctx -> {
+                            BoardLayout.reset();
+                            BoardToggle.save();
+                            feedback(ctx.getSource(), "Scoreboard back in its usual place and size.");
                             return 1;
                         }))));
     }

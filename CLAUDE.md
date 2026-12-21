@@ -82,6 +82,17 @@ animated like a sports-broadcast standings box:
   in it was taken for the points, so every points change looked like a different team (old row faded out, new one in).
 - Switches: the player's `/crownboard on|off` (`BoardToggle`, `config/crown-board.properties`) and the server's
   `board on|off` body on `crown:play` (back on after a disconnect). Off restores the client's usual sidebar.
+- **Place and size are the player's** (`BoardLayout`, saved by `BoardToggle` next to the on/off choice): `scale`
+  (0.5-3) and an anchor `anchorX`/`anchorY` in 0..1, the fraction of the free room the box sits along (default 1, 0.5 =
+  right edge, centred), so a box that changes size grows away from its nearest edge and can't leave the screen.
+  `draw` lays the box out with its top left at 0,0 and places it with one pose translate + scale; it slides in/out over
+  the nearer side. Clip with `BroadcastBoard.clip`, not `g.enableScissor`: the latter floors a scaled rectangle to
+  whole pixels and cuts the bottom off the letters at any scale but 1.
+- `/crownboard edit` opens `BoardEditScreen` (next tick; the chat screen is still closing when the command runs):
+  drag the box to move (snaps to edges/middle), drag a corner to resize, wheel or +/- to scale, arrows to nudge, Shift
+  for no snapping. It only draws a frame over `BroadcastBoard.bounds()`; the board itself is still the HUD's. While it
+  is open `BroadcastBoard.editing` draws the board anywhere (not a Crown server, switched off) and with a sample when
+  there is no sidebar. `/crownboard reset` restores the default.
 - While Crown Board is active, `GuiSidebarMixin` captures the current sidebar before drawing the HUD.
   `ScoreboardMixin` hides the default and team sidebar slots from other HUD layers for that draw only.
   Dawn checks sidebar visibility earlier in `GameRenderer`. `BroadcastBoard.isDawnVisibilityCheck` identifies

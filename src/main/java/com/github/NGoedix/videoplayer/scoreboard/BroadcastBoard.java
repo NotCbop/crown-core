@@ -18,6 +18,9 @@ import net.minecraft.world.scores.PlayerScoreEntry;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
+import org.joml.Matrix3x2fStack;
+import org.joml.Vector2f;
+
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,6 +43,7 @@ import java.util.Set;
  * </ul>
  * It only takes over on Crown servers ({@link CrownServer}), and both the server ({@code board on|off} on
  * {@code crown:play}) and the player ({@code /crownboard on|off}) can switch it back to the client's sidebar.
+ * The player can also move and resize it ({@code /crownboard edit}, {@link BoardEditScreen}, {@link BoardLayout}).
  * Hooked in by {@code GuiSidebarMixin}.
  */
 @Environment(EnvType.CLIENT)
@@ -49,6 +53,11 @@ public final class BroadcastBoard {
     public static boolean serverEnabled = true;
     /** The player's own switch ({@code /crownboard}), saved by {@link BoardToggle}. */
     public static boolean userEnabled = true;
+    /**
+     * Set while {@link BoardEditScreen} is open: the board is drawn wherever the player is (Crown server or not,
+     * switched on or not), with a sample when there is no sidebar, so there is always something to drag.
+     */
+    public static boolean editing;
 
     // ---- timings, ms ----
     private static final int DEBOUNCE_MS = 60;          // lines arrive one packet at a time: wait for the set to settle
@@ -104,6 +113,15 @@ public final class BroadcastBoard {
     private static float panelH;
     private static boolean sized;
 
+    // where the box was drawn last (screen position and scaled size), for the layout editor
+    private static float boundsX;
+    private static float boundsY;
+    private static float boundsW;
+    private static float boundsH;
+    private static long boundsAt = -1;
+
+    private static Raw sample;
+
     private BroadcastBoard() {}
 
     public static void register() {
@@ -138,6 +156,16 @@ public final class BroadcastBoard {
         showAt = -1;
         hideAt = -1;
         sized = false;
+        boundsAt = -1;
+    }
+
+    /**
+     * Where the box is on screen right now: left, top, width, height (as drawn, scale included). Null when it is not
+     * being drawn.
+     */
+    public static float[] bounds() {
+        if (boundsAt < 0 || now() - boundsAt > 250) return null;
+        return new float[]{boundsX, boundsY, boundsW, boundsH};
     }
 
     private static long now() {
@@ -159,7 +187,7 @@ public final class BroadcastBoard {
      */
     public static void withSidebar(Runnable drawHud) {
         Minecraft mc = Minecraft.getInstance();
-        if (!active() || mc.level == null || mc.player == null || HUD_SIDEBAR.get() != null) {
+        if ((!active() && !editing) || mc.level == null || mc.player == null || HUD_SIDEBAR.get() != null) {
             drawHud.run();
             return;
         }
@@ -217,8 +245,10 @@ public final class BroadcastBoard {
         lastFrame = now;
         Font font = Minecraft.getInstance().font;
         Objective objective = sidebar.objective();
+        // (the layout editor needs something to show even when the server has no sidebar up)
+        Raw raw = objective != null ? read(objective, font) : (editing ? sample(font) : null);
 
-        if (objective == null) {
+        if (raw == null) {
             if (shownRaw == null) return true;
             if (hideAt < 0) hideAt = now;
             if (now - hideAt >= PANEL_OUT_MS) {
@@ -226,7 +256,6 @@ public final class BroadcastBoard {
                 return true;
             }
         } else {
-            Raw raw = read(objective, font);
             if (shownRaw == null) {
                 commit(raw, font, now, true);
             } else {
@@ -286,6 +315,38 @@ public final class BroadcastBoard {
             scores.add(e.formatValue(format));
         }
         return new Raw(objective.getDisplayName(), names, scores);
+    }
+
+    /** A made-up board for the layout editor, about the size of a real one. */
+    private static Raw sample(Font font) {
+        if (sample != null) return sample;
+        List<Component> names = new ArrayList<>();
+        names.add(Component.literal(" Game 3/8: ").append(Component.literal("Sky Battle").withStyle(ChatFormatting.AQUA)));
+        names.add(Component.literal(" Round ends in: ").append(Component.literal("02:30").withStyle(ChatFormatting.YELLOW)));
+        names.add(Component.empty());
+        names.add(Component.literal(" Teams").withStyle(ChatFormatting.GRAY));
+        Object[][] teams = {
+                {"Red Rabbits", ChatFormatting.RED, 1840}, {"Blue Bats", ChatFormatting.BLUE, 1615},
+                {"Lime Llamas", ChatFormatting.GREEN, 1390}, {"Pink Parrots", ChatFormatting.LIGHT_PURPLE, 1120},
+                {"Aqua Axolotls", ChatFormatting.AQUA, 905}, {"Yellow Yaks", ChatFormatting.YELLOW, 760}};
+        for (int i = 0; i < teams.length; i++) {
+            String head = " " + (i + 1) + ". ";
+            String team = (String) teams[i][0];
+            String points = teams[i][2].toString();
+            // dots up to the same width on every row, the way the server lines its rows up
+            StringBuilder dots = new StringBuilder("..");
+            while (font.width(head + team + dots + points) < 124) dots.append('.');
+            names.add(Component.literal(head)
+                    .append(Component.literal(team).withStyle((ChatFormatting) teams[i][1]))
+                    .append(Component.literal(dots.toString()).withStyle(ChatFormatting.DARK_GRAY))
+                    .append(points));
+        }
+        names.add(Component.empty());
+        names.add(Component.literal(" Your coins: ").append(Component.literal("312").withStyle(ChatFormatting.GOLD)));
+        List<Component> scores = new ArrayList<>();
+        for (int i = 0; i < names.size(); i++) scores.add(Component.empty());
+        sample = new Raw(Component.literal("CROWN").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), names, scores);
+        return sample;
     }
 
     // ------------------------------------------------------------------ what changed
@@ -401,33 +462,52 @@ public final class BroadcastBoard {
 
         int guiW = g.guiWidth();
         int guiH = g.guiHeight();
-        // Against the right edge, the whole box centred on the middle of the screen: where the "vanilla" sidebar sat in
-        // the owner's own client (measured from screenshots, 2026-12-17; something there centres it). Plain vanilla
-        // puts it a little higher (bottom = middle + a third of the lines).
-        float boxH = panelH + TITLE_H + 4;     // title band, accent line + gap, the rows, bottom padding
-        int right = guiW - 2;
-        int textLeft = Math.round(right - PAD - panelW);
-        int left = textLeft - PAD;
-        // (never off the top on a small window)
-        int top = Math.max(2, Math.round(guiH / 2f - boxH / 2f));
+        // The box is laid out in its own coordinates, top left corner at 0,0: title band, accent line + gap, the rows,
+        // bottom padding. Where it goes on screen and how big is the player's choice (BoardLayout).
+        int left = 0;
+        int top = 0;
+        int textLeft = PAD;
+        int boxW = Math.round(panelW) + PAD * 2;
+        int right = boxW;
         int accentY = top + TITLE_H;
         int bodyTop = accentY + 2;
         int bottom = Math.round(bodyTop + panelH);
         int bodyBottom = bottom + 2;
-        int boxW = right - left;
 
-        float slide = 0f;
+        // The default is against the right edge, the whole box centred on the middle of the screen: where the
+        // "vanilla" sidebar sat in the owner's own client (measured from screenshots, 2026-12-17; something there
+        // centres it). Plain vanilla puts it a little higher (bottom = middle + a third of the lines).
+        float scale = BoardLayout.scale;
+        float screenW = boxW * scale;
+        float screenH = bodyBottom * scale;
+        float boxX = BoardLayout.x(guiW, screenW);
+        float boxY = BoardLayout.y(guiH, screenH);
+        if (scale == 1f) {
+            // on whole pixels, or the text goes soft
+            boxX = Math.round(boxX);
+            boxY = Math.round(boxY);
+        }
+        boundsX = boxX;
+        boundsY = boxY;
+        boundsW = screenW;
+        boundsH = screenH;
+        boundsAt = now;
+
+        // in and out over the side of the screen it is nearest to
+        float out = 0f;
         if (hideAt >= 0) {
-            slide = easeInCubic(clamp01((now - hideAt) / (float) PANEL_OUT_MS)) * (boxW + 8);
+            out = easeInCubic(clamp01((now - hideAt) / (float) PANEL_OUT_MS));
         } else if (showAt >= 0) {
             float p = clamp01((now - showAt) / (float) PANEL_IN_MS);
-            slide = (1f - easeOutCubic(p)) * (boxW + 8);
+            out = 1f - easeOutCubic(p);
             if (now - showAt > PANEL_IN_MS + ACCENT_DELAY_MS + ACCENT_MS) showAt = -1;
         }
+        float slide = boxX + screenW / 2f < guiW / 2f ? -(boxX + screenW + 8) * out : (guiW - boxX + 8) * out;
 
         g.nextStratum();
         g.pose().pushMatrix();
-        g.pose().translate(slide, 0f);
+        g.pose().translate(boxX + slide, boxY);
+        g.pose().scale(scale, scale);
 
         // the box
         fillRoundedTop(g, left, top, right, accentY, argb(TITLE_ALPHA, PANEL_RGB));
@@ -451,7 +531,7 @@ public final class BroadcastBoard {
         // The rows: still ones first, then the ones going down, then the ones climbing. A row on the move passes
         // over the others: wherever it is, the rows under it are simply not drawn (rather than covered with a
         // background of its own, which would make it darker than the rest of the box).
-        g.enableScissor(left, accentY + 1, right, bodyBottom);
+        boolean clipped = clip(g, left, accentY + 1, right, bodyBottom);
         List<RowState> order = new ArrayList<>(ROWS.values());
         order.sort(Comparator.comparingInt(st -> layer(st, now)));
         for (int i = 0; i < order.size(); i++) {
@@ -468,15 +548,12 @@ public final class BroadcastBoard {
                 spans = cut(spans, oy - 1, oy + ROW_H - 1);
             }
             for (float[] s : spans) {
-                int a = Math.round(s[0]);
-                int b = Math.round(s[1]);
-                if (b <= a) continue;
-                g.enableScissor(left, a, right, b);
+                if (!clip(g, left, s[0], right, s[1])) continue;
                 drawRow(g, font, st, now, left, right, textLeft, bodyTop, boxW);
                 g.disableScissor();
             }
         }
-        g.disableScissor();
+        if (clipped) g.disableScissor();
 
         g.pose().popMatrix();
 
@@ -554,9 +631,10 @@ public final class BroadcastBoard {
             Component number = line.number(shown);
             int sufX = textLeft + line.nameWidth - font.width(suffix);
             int numX = sufX - font.width(number);
-            g.enableScissor(textLeft, -1, numX - 1, ROW_H);
-            g.drawString(font, line.prefix(), textLeft, 0, color, false);
-            g.disableScissor();
+            if (clip(g, textLeft, -2, numX - 1, ROW_H + 2)) {
+                g.drawString(font, line.prefix(), textLeft, 0, color, false);
+                g.disableScissor();
+            }
             g.drawString(font, number, numX, 0, color, false);
             g.drawString(font, suffix, sufX, 0, color, false);
         } else {
@@ -630,6 +708,29 @@ public final class BroadcastBoard {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * Clips to a rectangle given in the coordinates being drawn in; false (and nothing to undo) when nothing of it is
+     * left. {@code GuiGraphics.enableScissor} does the same but floors both the corner and the size to whole pixels,
+     * which is fine at size 1 and cuts the bottom off the letters at any other. Here the edges are rounded one by one,
+     * so two strips that share an edge still meet exactly, with no gap and no overlap. Down, an edge is rounded a
+     * little late: under it is the next row's empty top pixel, over it the tails of this row's letters.
+     */
+    private static boolean clip(GuiGraphics g, float x0, float y0, float x1, float y1) {
+        Matrix3x2fStack pose = g.pose();
+        Vector2f a = pose.transformPosition(x0, y0, new Vector2f());
+        Vector2f b = pose.transformPosition(x1, y1, new Vector2f());
+        int ax = Math.round(a.x);
+        int ay = Math.round(a.y + 0.25f);
+        int bx = Math.round(b.x);
+        int by = Math.round(b.y + 0.25f);
+        if (bx <= ax || by <= ay) return false;
+        pose.pushMatrix();
+        pose.identity();
+        g.enableScissor(ax, ay, bx, by);
+        pose.popMatrix();
+        return true;
+    }
 
     // the box, with corners rounded by two pixels (the look of the kill feed's pills, one size up)
     private static void fillRoundedTop(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {

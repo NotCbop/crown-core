@@ -11,6 +11,7 @@ import com.github.NGoedix.videoplayer.loading.LoadingScreen;
 import com.github.NGoedix.videoplayer.network.PacketHandler;
 import com.github.NGoedix.videoplayer.packlog.PackFailureReporter;
 import com.github.NGoedix.videoplayer.scoreboard.BoardCommand;
+import com.github.NGoedix.videoplayer.scoreboard.BoardEditScreen;
 import com.github.NGoedix.videoplayer.scoreboard.BoardToggle;
 import com.github.NGoedix.videoplayer.scoreboard.BroadcastBoard;
 import net.fabricmc.api.ClientModInitializer;
@@ -40,10 +41,11 @@ public class ClientHandler implements ClientModInitializer {
         KillFeedCommand.register();
         KillFeedToggle.load();
 
-        // Broadcast-style scoreboard (takes over the sidebar on Crown servers; /crownboard on|off)
+        // Broadcast-style scoreboard (takes over the sidebar on Crown servers; /crownboard on|off|edit|reset)
         BoardToggle.load();
         BroadcastBoard.register();
         BoardCommand.register();
+        BoardEditScreen.register();
 
         // Server-controlled F1 hide-GUI block
         HideUiBlocker.register();

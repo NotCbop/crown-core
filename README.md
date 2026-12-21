@@ -96,6 +96,20 @@ Moves the kill feed between the left and right sides of your screen.
 
 Turns Crown Board on or off. Switching it off restores your client's usual sidebar. Your choice is saved.
 
+```text
+/crownboard edit
+```
+
+Opens the layout editor. Drag the scoreboard to move it, drag a corner to resize it. The mouse wheel or `+`/`-` also
+change the size, the arrow keys move it one pixel at a time, and holding Shift switches snapping off. Your layout is
+saved.
+
+```text
+/crownboard reset
+```
+
+Puts the scoreboard back on the right edge at its normal size.
+
 ---
 
 ## 📡 What the mod tells the server
