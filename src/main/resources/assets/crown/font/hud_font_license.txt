@@ -1,0 +1,8 @@
+hud.ttf
+-------
+Font:     "Pinch" (FontStruct name "ChevyRay - Pinch"), the lettering of the event's resource pack (mcc:hud)
+Author:   ChevyRay, copyright 2018
+Source:   http://fontstruct.com/fontstructions/show/1504356/chevyray-pinch
+Licence:  Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)
+          http://creativecommons.org/licenses/by-sa/3.0/
+Changes:  none, the file is only renamed. Used by the font crown:title.

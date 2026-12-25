@@ -1,0 +1,11 @@
+{
+  "key.category.crown.crowncore": "CrownCore",
+  "key.crown.spectate_next": "Watch the next player",
+  "key.crown.spectate_previous": "Watch the previous player",
+  "key.crown.spectate_free": "Stop watching, fly around",
+  "key.crown.events": "Past events",
+  "key.crown.replays": "Replays",
+  "key.crown.results": "Skip or open the results",
+  "key.crown.settings": "CrownCore settings",
+  "key.crown.layout": "Move the HUD"
+}

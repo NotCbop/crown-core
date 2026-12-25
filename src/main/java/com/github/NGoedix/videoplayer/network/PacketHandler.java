@@ -8,6 +8,7 @@ import com.github.NGoedix.videoplayer.killfeed.KillFeedChatListener;
 import com.github.NGoedix.videoplayer.loading.LoadingScreen;
 import com.github.NGoedix.videoplayer.network.packet.PlayBroadcastMessage;
 import com.github.NGoedix.videoplayer.scoreboard.BroadcastBoard;
+import com.github.NGoedix.videoplayer.state.CrownState;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -15,7 +16,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 /**
  * The {@code crown:play} plugin channel shared with the CrownChampionshipUtils Paper plugin: plain
  * UTF-8 bodies (see {@link PlayBroadcastMessage}). S2C: {@code killfeed on|off}, {@code killmsg <text>},
- * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}. C2S: {@code version;<mod version>},
+ * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}, {@code state;<topic>;<json>}.
+ * C2S: {@code version;<mod version>}, {@code hello;<what this build understands>}, {@code spectate;...}, {@code ready;...},
  * {@code acreport;...}.
  */
 public class PacketHandler {
@@ -37,6 +39,13 @@ public class PacketHandler {
 
             String body = payload.body().trim();
             if (body.isEmpty()) return;
+
+            // "state;<topic>;<json>" — the event as the plugin sees it, and one-off moments (see CrownState).
+            if (body.startsWith("state;")) {
+                String[] st = body.split(";", 3);
+                if (st.length == 3) context.client().execute(() -> CrownState.receive(st[1], st[2]));
+                return;
+            }
 
             // "acscan;<probe|probe...>" — the plugin asks what this client has loaded (see AntiCheatScanner).
             if (body.regionMatches(true, 0, "acscan", 0, "acscan".length())) {

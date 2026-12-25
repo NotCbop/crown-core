@@ -54,6 +54,9 @@ public class ClientHandler implements ClientModInitializer {
         // Server-controlled F1 hide-GUI block
         HideUiBlocker.register();
 
+        // Everything new in CrownCore 2: game HUDs, menus, results, replays (see Features)
+        Features.register();
+
         // Animated game loading overlay (plugin-driven; registered AFTER the kill feed so it draws on top)
         LoadingScreen.register();
 
@@ -66,7 +69,10 @@ public class ClientHandler implements ClientModInitializer {
         String modVersion = FabricLoader.getInstance().getModContainer(Reference.MOD_ID)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                PacketHandler.sendC2SPlayBody("version;" + modVersion));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            PacketHandler.sendC2SPlayBody("version;" + modVersion);
+            // What this build can be sent; plugins from before CrownCore 2 ignore it.
+            PacketHandler.sendC2SPlayBody("hello;state,moments,recap,records,media,ready,spectate");
+        });
     }
 }

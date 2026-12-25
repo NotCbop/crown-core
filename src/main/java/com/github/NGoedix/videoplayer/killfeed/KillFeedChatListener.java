@@ -64,7 +64,8 @@ public final class KillFeedChatListener {
     }
 
     private static void handle(String text) {
-        if (text.isEmpty()) return;
+        // No death line is this long, and the patterns take ever longer over endless ones.
+        if (text.isEmpty() || text.length() > 400) return;
 
         if (ASSIST.matcher(text).matches()) {
             KillFeed.applyAssist();

@@ -1,12 +1,12 @@
 package com.github.NGoedix.videoplayer.cutscene;
 
 import com.github.NGoedix.videoplayer.Reference;
+import com.github.NGoedix.videoplayer.state.CrownState;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
@@ -56,7 +56,7 @@ public final class CutsceneEditor {
         ClientPlayNetworking.registerGlobalReceiver(CutsceneMessage.TYPE,
                 (payload, context) -> context.client().execute(() -> receive(payload.json())));
         ClientTickEvents.START_CLIENT_TICK.register(CutsceneEditor::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(CutsceneEditor::close));
+        CrownState.onLeave(CutsceneEditor::close);
         HudRenderCallback.EVENT.register((g, delta) -> renderHud(g));
     }
 

@@ -1,13 +1,14 @@
 package com.github.NGoedix.videoplayer.killfeed;
 
 import com.github.NGoedix.videoplayer.Reference;
+import com.github.NGoedix.videoplayer.settings.ConfigFile;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -43,8 +44,10 @@ public final class KillFeedToggle {
 
         Properties props = new Properties();
         props.setProperty(KEY, Boolean.toString(KillFeed.userEnabled));
-        try (OutputStream out = Files.newOutputStream(file)) {
-            props.store(out, "CrownCore");
+        try {
+            StringWriter text = new StringWriter();
+            props.store(text, "CrownCore");
+            ConfigFile.write(file, text.toString());
         } catch (IOException e) {
             Reference.LOGGER.warn("Could not write " + file + ": " + e);
         }

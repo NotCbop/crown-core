@@ -33,7 +33,7 @@ final class LoadingClips {
     private static final long GIVE_UP_MS = 4000L;      // a clip with no frames by then is skipped
 
     /** Grayscale tint: a touch of blue so it sits with the rest of the screen. */
-    private static final int TINT = 0xB4BAC6;
+    private static final int TINT = 0xDCE2EE;
 
     private record Clip(Identifier id, Resource resource) {}
 
@@ -124,20 +124,22 @@ final class LoadingClips {
             }
         }
 
+        // Swapped before drawing: a frame is painted after the HUD has been collected, so its textures must outlive it.
+        if (crossStart != 0L && next != null && now - crossStart >= CROSSFADE_MS) {
+            release(current);
+            current = next;
+            next = null;
+            shownAt = crossStart;
+            crossStart = 0L;
+        }
+
         float first = Math.min(1f, (now - firstShownAt) / (float) FIRST_FADE_MS);
         Identifier curTex = current.player.frame();
         draw(g, curTex, current.player, w, h, alpha * first);
 
         if (crossStart != 0L && next != null) {
-            float t = Math.min(1f, (now - crossStart) / (float) CROSSFADE_MS);
+            float t = (now - crossStart) / (float) CROSSFADE_MS;
             draw(g, next.player.frame(), next.player, w, h, alpha * t);
-            if (t >= 1f) {
-                release(current);
-                current = next;
-                next = null;
-                shownAt = crossStart;
-                crossStart = 0L;
-            }
         }
         return true;
     }

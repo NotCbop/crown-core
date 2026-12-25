@@ -100,12 +100,14 @@ final class ClipPlayer {
         return id;
     }
 
-    /** Stops the decoder and frees the texture. Render thread only. */
+    /** Stops the decoder and frees the texture, once the frame that may still paint it is over. Render thread only. */
     void release() {
         stopped = true;
         thread.interrupt();
         if (texture != null) {
-            Minecraft.getInstance().getTextureManager().release(id);
+            // Not execute(), which would run at once: the HUD only collects what is painted later in this frame.
+            Minecraft mc = Minecraft.getInstance();
+            mc.schedule(() -> mc.getTextureManager().release(id));
             texture = null;
         }
     }

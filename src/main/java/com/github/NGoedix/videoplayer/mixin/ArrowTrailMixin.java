@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(AbstractArrow.class)
 abstract class ArrowTrailMixin {
-    // Only the particle branch in the client tick. Leave damage calculations alone.
-    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE",
+    // Only the particle branch in the client tick. Leave damage calculations alone. Looks only, so another mod may win.
+    @ModifyExpressionValue(method = "tick", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;isCritArrow()Z"))
     private boolean crown$trail(boolean critical) {
         AbstractArrow arrow = (AbstractArrow) (Object) this;

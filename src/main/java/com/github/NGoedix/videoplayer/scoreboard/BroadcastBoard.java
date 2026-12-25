@@ -1,6 +1,9 @@
 package com.github.NGoedix.videoplayer.scoreboard;
 
 import com.github.NGoedix.videoplayer.client.CrownServer;
+import com.github.NGoedix.videoplayer.hud.Hud;
+import com.github.NGoedix.videoplayer.kit.Motion;
+import com.github.NGoedix.videoplayer.media.ServerMedia;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -99,6 +102,8 @@ public final class BroadcastBoard {
     private static List<BoardLine> lines = List.of();
     private static List<String> shownKeys = List.of();
     private static int contentWidth;
+    /** What streamer mode covered when the lines were read ({@link BoardCover#mode()}). */
+    private static int shownCover;
 
     private static Raw pending;
     private static long pendingSince;
@@ -119,6 +124,10 @@ public final class BroadcastBoard {
     private static float boundsW;
     private static float boundsH;
     private static long boundsAt = -1;
+    /** Out of the way of a picture from the event, 0..1. */
+    private static final Motion.Glide ASIDE = new Motion.Glide(420f, 0f);
+    /** How far a long board moves up for the game's panel below it. */
+    private static final Motion.Glide LIFT = new Motion.Glide(420f, 0f);
 
     private static Raw sample;
 
@@ -264,7 +273,9 @@ public final class BroadcastBoard {
                     hideAt = -1;
                     showAt = now;
                 }
-                if (raw.equals(shownRaw)) {
+                if (BoardCover.mode() != shownCover) {
+                    commit(raw, font, now, false);
+                } else if (raw.equals(shownRaw)) {
                     pending = null;
                 } else if (raw.title().equals(shownRaw.title()) && raw.names().size() == lines.size()
                         && keysOf(parse(raw, font)).equals(shownKeys)) {
@@ -356,7 +367,7 @@ public final class BroadcastBoard {
         for (int i = 0; i < raw.names().size(); i++) {
             out.add(BoardLine.of(raw.names().get(i), raw.scores().get(i), font));
         }
-        return out;
+        return BoardCover.apply(out, font);
     }
 
     /** What each row is followed by: standings rows by their team, everything else by where it is. */
@@ -436,6 +447,7 @@ public final class BroadcastBoard {
         }
 
         shownRaw = raw;
+        shownCover = BoardCover.mode();
         pending = null;
         title = raw.title();
         lines = next;
@@ -477,16 +489,16 @@ public final class BroadcastBoard {
         // The default is against the right edge, the whole box centred on the middle of the screen: where the
         // "vanilla" sidebar sat in the owner's own client (measured from screenshots, 2026-12-17; something there
         // centres it). Plain vanilla puts it a little higher (bottom = middle + a third of the lines).
-        float scale = BoardLayout.scale;
+        float scale = BoardLayout.scale * Hud.fit();
         float screenW = boxW * scale;
         float screenH = bodyBottom * scale;
         float boxX = BoardLayout.x(guiW, screenW);
         float boxY = BoardLayout.y(guiH, screenH);
-        if (scale == 1f) {
-            // on whole pixels, or the text goes soft
-            boxX = Math.round(boxX);
-            boxY = Math.round(boxY);
-        }
+        boolean lifts = !editing && BoardLayout.atHome();
+        boxY = Math.max(BoardLayout.MARGIN, boxY - LIFT.to(lifts ? Math.max(0f, boxY + screenH + 2 - Hud.cornerTop()) : 0f));
+        // on whole screen pixels, or the text goes soft
+        boxX = Hud.onScreenPixel(boxX);
+        boxY = Hud.onScreenPixel(boxY);
         boundsX = boxX;
         boundsY = boxY;
         boundsW = screenW;
@@ -502,6 +514,7 @@ public final class BroadcastBoard {
             out = 1f - easeOutCubic(p);
             if (now - showAt > PANEL_IN_MS + ACCENT_DELAY_MS + ACCENT_MS) showAt = -1;
         }
+        out = Math.max(out, ASIDE.to(!editing && ServerMedia.covers(boxX, boxY, screenW, screenH) ? 1f : 0f));
         float slide = boxX + screenW / 2f < guiW / 2f ? -(boxX + screenW + 8) * out : (guiW - boxX + 8) * out;
 
         g.nextStratum();
@@ -605,6 +618,7 @@ public final class BroadcastBoard {
         g.pose().translate(dx, bodyTop + idx * ROW_H);
 
         // the climber: a light sweep across, and a mark on the left that fades
+        if (st.sweepAt >= 0 && !st.line.parts.isEmpty()) st.sweepAt = -1;
         if (st.sweepAt >= 0) {
             long t = now - st.sweepAt;
             if (t >= MARK_MS) {
@@ -624,7 +638,9 @@ public final class BroadcastBoard {
         int color = argb(alpha, 0xFFFFFF);
         BoardLine line = st.line;
         long shown = st.coins(now);
-        if (line.team != null && line.coins >= 0 && shown != line.coins) {
+        if (!line.parts.isEmpty()) {
+            BoardCover.draw(g, font, line, textLeft, alpha);
+        } else if (line.team != null && line.coins >= 0 && shown != line.coins) {
             // counting: the points drawn by hand, right-aligned where the real number ends. The dots stop short of
             // the number (counting down it can be wider than the new one)
             Component suffix = line.suffix();

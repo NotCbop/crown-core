@@ -1,6 +1,5 @@
 package com.github.NGoedix.videoplayer.killfeed;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
@@ -22,16 +21,8 @@ public enum KillMethod {
     FIRE,
     REVIVE;
 
-    /** Icon component, matching Trident's {@code KillMethod.icon}. Never {@code null}. */
+    /** Icon component, matching Trident's {@code KillMethod.icon}. */
     public MutableComponent icon() {
-        return orEmpty(glyph());
-    }
-
-    /**
-     * Raw glyph for this method, or {@code null} if the server resource pack does not provide it
-     * (e.g. in a vanilla single-player test). Callers must go through {@link #icon()}.
-     */
-    private MutableComponent glyph() {
         switch (this) {
             case RANGE:
             case ORB:
@@ -49,9 +40,5 @@ public enum KillMethod {
             default:
                 return KillFeedAssets.mccIconByTexture("_fonts/skull.png");
         }
-    }
-
-    private static MutableComponent orEmpty(MutableComponent component) {
-        return component != null ? component : Component.empty();
     }
 }

@@ -55,6 +55,21 @@ public final class BoardLayout {
         if (roomY > 0.5f) anchorY = clamp((top - MARGIN) / roomY, 0f, 1f);
     }
 
+    /** It was never moved, so it may make room by itself. */
+    static boolean atHome() {
+        return anchorX == 1f && anchorY == 0.5f;
+    }
+
+    /** The player has the box in the middle of the left side, where the team panel would go. */
+    public static boolean middleLeft() {
+        return anchorX < 0.34f && anchorY > 0.15f && anchorY < 0.85f;
+    }
+
+    /** The player has the box in the bottom right corner, where the games' own panels would go. */
+    public static boolean bottomRight() {
+        return anchorX > 0.66f && anchorY > 0.75f;
+    }
+
     static float clamp(float v, float min, float max) {
         return v < min ? min : (v > max ? max : v);
     }

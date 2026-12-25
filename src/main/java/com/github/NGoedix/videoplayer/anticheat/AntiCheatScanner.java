@@ -163,7 +163,9 @@ public final class AntiCheatScanner {
 
     private static String fileName(String path) {
         int cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-        return cut < 0 ? path : path.substring(cut + 1);
+        String name = cut < 0 ? path : path.substring(cut + 1);
+        // An odd path can be cut short at the home folder, which is named after its owner.
+        return name.equalsIgnoreCase(System.getProperty("user.name")) ? "unnamed" : name;
     }
 
     private static void send(String section, List<String> items) {

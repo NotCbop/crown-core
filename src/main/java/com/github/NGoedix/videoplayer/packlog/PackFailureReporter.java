@@ -1,7 +1,9 @@
 package com.github.NGoedix.videoplayer.packlog;
 
 import com.github.NGoedix.videoplayer.Reference;
+import com.github.NGoedix.videoplayer.stream.StreamerMode;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -22,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * When the client tells the server that a server-sent resource pack failed to download or load, this
@@ -39,20 +42,32 @@ public final class PackFailureReporter {
 
     /** Don't re-upload for the same pack id within this window. */
     private static final long DEDUPE_MILLIS = 30_000L;
+    /** A server can fail as many packs as it likes; the log only goes out this often until the game is restarted. */
+    private static final int MAX_UPLOADS = 5;
     /** Tail of latest.log to upload — enough for the failure context, well under mclo.gs limits. */
     private static final long MAX_LOG_BYTES = 1_000_000L;
 
+    private static final AtomicInteger UPLOADS = new AtomicInteger();
     private static final Map<UUID, Long> RECENT = new ConcurrentHashMap<>();
     private static final ConcurrentLinkedQueue<Component> PENDING = new ConcurrentLinkedQueue<>();
+
+    /** How far this server's pack got, for the ready check; null until it has one. */
+    private static volatile ServerboundResourcePackPacket.Action lastStatus;
 
     private PackFailureReporter() {}
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PackFailureReporter::drain);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> lastStatus = null);
+    }
+
+    public static ServerboundResourcePackPacket.Action lastStatus() {
+        return lastStatus;
     }
 
     /** Called for every resource-pack status the client reports; only failures do anything. */
     public static void onStatus(UUID id, ServerboundResourcePackPacket.Action action) {
+        lastStatus = action;
         if (!enabled) return;
 
         String reason = switch (action) {
@@ -66,7 +81,7 @@ public final class PackFailureReporter {
         long now = System.currentTimeMillis();
         prune(now);
         Long last = RECENT.put(id, now);
-        if (last != null && now - last < DEDUPE_MILLIS) return;
+        if (last != null && now - last < DEDUPE_MILLIS || UPLOADS.incrementAndGet() > MAX_UPLOADS) return;
 
         Reference.LOGGER.warn("Resource pack {} {} - uploading logs to mclo.gs", id, reason);
 
@@ -115,7 +130,8 @@ public final class PackFailureReporter {
                     .withStyle(ChatFormatting.RED));
         }
 
-        MutableComponent link = Component.literal(url).withStyle(style -> style
+        // The address itself would let anyone watching a stream open the log.
+        MutableComponent link = Component.literal(StreamerMode.server() ? "[open]" : url).withStyle(style -> style
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true)
                 .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
