@@ -1,6 +1,5 @@
 package com.github.NGoedix.videoplayer.killfeed;
 
-import com.github.NGoedix.videoplayer.settings.CrownConfig;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -38,7 +37,7 @@ public final class KillFeedCommand {
                             return 1;
                         }))
                         .then(ClientCommandManager.literal("side").executes(ctx -> {
-                            CrownConfig.killFeedSide.set(KillFeed.rightSide ? 1 : 0);
+                            KillFeed.rightSide = !KillFeed.rightSide;
                             feedback(ctx.getSource(), "Kill feed on the " + (KillFeed.rightSide ? "right" : "left"));
                             return 1;
                         }))));

@@ -1,16 +1,13 @@
 package com.github.NGoedix.videoplayer.profile;
 
 import com.github.NGoedix.videoplayer.Reference;
-import com.github.NGoedix.videoplayer.state.CrownState;
-import com.github.NGoedix.videoplayer.state.Demo;
+import com.github.NGoedix.videoplayer.util.ConfigFile;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -18,14 +15,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 
-/**
- * What this computer remembers for your own album: deeds the website does not record, and which stickers were already
- * stuck in. Kept per account in {@code config/crown-album.json}.
- */
+/** Which stickers were already stuck into your own album, per account, in {@code config/crown-album.json}. */
 final class AlbumStore {
 
     private static final class Book {
-        int wipes, clutches, flawless;
         Set<String> stuck = new TreeSet<>();
     }
 
@@ -37,46 +30,6 @@ final class AlbumStore {
     private static Shelf shelf;
 
     private AlbumStore() {}
-
-    static void register() {
-        CrownState.listen(new CrownState.Listener() {
-            @Override
-            public void onShot(String topic, JsonObject data) {
-                if (topic.equals("moment") && !Demo.active()) count(text(data, "type"), text(data, "player"), text(data, "team"), text(data, "other"));
-            }
-        });
-    }
-
-    private static String text(JsonObject o, String key) {
-        return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : "";
-    }
-
-    /** A clutch belongs to its player, a wipe and a flawless round to the whole team. {@code other} finished {@code team} off. */
-    private static void count(String type, String player, String team, String other) {
-        UUID self = CrownState.selfId();
-        boolean mine = self != null && player.equals(self.toString());
-        String myTeam = CrownState.myTeam() == null ? "" : CrownState.myTeam().id();
-        Book book = self == null ? null : book(self);
-        if (book == null) return;
-        switch (type) {
-            case "team_wipe" -> {
-                mine = !myTeam.isEmpty() && myTeam.equals(other) && !myTeam.equals(team);
-                book.wipes += mine ? 1 : 0;
-            }
-            case "clutch" -> book.clutches += mine ? 1 : 0;
-            case "flawless" -> {
-                mine |= !myTeam.isEmpty() && myTeam.equals(team);
-                book.flawless += mine ? 1 : 0;
-            }
-            default -> mine = false;
-        }
-        if (mine) save();
-    }
-
-    static Career.Deeds deeds(UUID account) {
-        Book b = book(account);
-        return new Career.Deeds(b.wipes, b.clutches, b.flawless);
-    }
 
     static Set<String> stuck(UUID account) {
         return Set.copyOf(book(account).stuck);
@@ -108,24 +61,14 @@ final class AlbumStore {
             }
         } catch (Exception e) {
             Reference.LOGGER.warn("Could not read crown-album.json, starting a new album: " + e);
-            keepBroken();
+            ConfigFile.keepBroken(file());
         }
         return new Shelf();
     }
 
-    private static void keepBroken() {
-        try {
-            Files.move(file(), file().resolveSibling("crown-album.broken.json"), StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) {
-            Reference.LOGGER.warn("Could not set the unreadable album aside: " + e);
-        }
-    }
-
     private static void save() {
         try {
-            Path next = file().resolveSibling("crown-album.json.tmp");
-            Files.writeString(next, GSON.toJson(shelf));
-            Files.move(next, file(), StandardCopyOption.REPLACE_EXISTING);
+            ConfigFile.write(file(), GSON.toJson(shelf));
         } catch (Exception e) {
             Reference.LOGGER.warn("Could not write crown-album.json: " + e);
         }

@@ -1,12 +1,5 @@
 package com.github.NGoedix.videoplayer.killfeed;
 
-import com.github.NGoedix.videoplayer.hud.Hud;
-import com.github.NGoedix.videoplayer.hud.Notices;
-import com.github.NGoedix.videoplayer.kit.Motion;
-import com.github.NGoedix.videoplayer.recap.Recap;
-import com.github.NGoedix.videoplayer.scoreboard.BroadcastBoard;
-import com.github.NGoedix.videoplayer.stream.StreamerMode;
-import com.github.NGoedix.videoplayer.tab.TabBoard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,8 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,101 +47,26 @@ public final class KillFeedRenderer {
     private static final Identifier CHEVRON_RIGHT = KillFeedAssets.crown("killfeed/right");
     private static final Identifier FIRE_TEX = KillFeedAssets.crown("textures/killfeed/streaks/rampage_fire.png");
 
-    /** The bundled copy of the pack's {@code mcc:hud}, so previews can be read without the event's pack. */
-    private static final Identifier NAME_FONT = KillFeedAssets.crown("title");
-
-    /** Rows of the game's own effect icons in the top right corner: helpful ones first, harmful ones below. */
-    private static final int EFFECT_ROW = 26;
-    private static final Motion.Glide TOP = new Motion.Glide(220f, 0f);
-
     private KillFeedRenderer() {}
 
     public static void render(GuiGraphics guiGraphics) {
-        // The layout editor draws a sample in its place, and the player list needs the room.
-        if (!KillFeed.shouldShow() || Hud.editing || TabBoard.covering() > 0.5f) return;
-        Minecraft mc = Minecraft.getInstance();
-        Player player = mc.player;
-        float away = Recap.covering();
-        if (player == null || away >= 0.99f || mc.getDebugOverlay().showDebugScreen()) return;
-        List<KillEntry> kills = KillFeed.entries();
-        float top = Math.max(KillFeed.positionY, KillFeed.rightSide ? Math.max(belowEffects(player), Notices.bottom()) : 0);
-        if (kills.isEmpty()) {
-            TOP.snap(top);
-            return;
-        }
-        float row = (BAR_H + ENTRY_GAP) * scale();
-        int hidden = 0;
-        float[] board = BroadcastBoard.bounds();
-        if (board != null && besideEachOther(board, width(kills), guiGraphics.guiWidth()) && top < board[1] + board[3]) {
-            int room = (int) ((board[1] - 2 - top) / row);
-            boolean boardOnTop = board[1] - 2 - KillFeed.positionY < row;
-            if (boardOnTop) {
-                top = board[1] + board[3] + 4;
-                // In a very small window there is no room under it either.
-                room = (int) ((Hud.cornerTop() - 2 - top) / row);
-            }
-            hidden = Math.max(0, kills.size() - Math.max(0, room));
-        }
-        // The oldest make room. They are the top rows, so the others stay where they are and only the first gap closes.
-        float shift = hidden > 0 && !KillFeed.reverseOrder ? Math.min(row * hidden, Math.max(0f, top - KillFeed.positionY)) : 0f;
-        float y = TOP.to(top - shift) + shift;
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate((KillFeed.rightSide ? away : -away) * (width(kills) + 20), 0f);
-        draw(guiGraphics, kills.subList(hidden, kills.size()), y);
-        guiGraphics.pose().popMatrix();
-    }
-
-    /** The player's size, made to fit like the rest of the HUD. */
-    private static float scale() {
-        return KillFeed.scale * Hud.fit();
-    }
-
-    /** Whether the feed and the scoreboard share a side of the screen, so that one can run into the other. */
-    private static boolean besideEachOther(float[] board, float width, int guiW) {
-        float left = KillFeed.rightSide ? guiW - KillFeed.marginX - width : KillFeed.marginX;
-        return left < board[0] + board[2] && left + width > board[0];
-    }
-
-    /** Room the game's effect icons take in the top right corner (GUI px). */
-    public static int belowEffects(Player player) {
-        int rows = 0;
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            if (effect.showIcon()) rows = Math.max(rows, effect.getEffect().value().isBeneficial() ? 1 : 2);
-        }
-        return rows * EFFECT_ROW;
-    }
-
-    /** Draws these kills where the feed sits; previews bring their own. Needs a player in a world. */
-    public static void draw(GuiGraphics guiGraphics, List<KillEntry> entries) {
-        draw(guiGraphics, entries, KillFeed.positionY);
-    }
-
-    private static void draw(GuiGraphics g, List<KillEntry> entries, float top) {
+        if (!KillFeed.shouldShow()) return;
+        List<KillEntry> entries = KillFeed.entries();
         if (entries.isEmpty()) return;
-        float s = scale();
-        int width = Math.round((g.guiWidth() - KillFeed.marginX) / s) + KillFeed.marginX;
-        g.pose().pushMatrix();
-        // Scaled around the edge it hangs on, so the distance to that edge stays the one that was picked.
-        g.pose().translate(KillFeed.rightSide ? g.guiWidth() - KillFeed.marginX - (width - KillFeed.marginX) * s
-                : KillFeed.marginX * (1f - s), top);
-        g.pose().scale(s, s);
-        draw(g, entries, Minecraft.getInstance().player.getName().getString(), width, 0);
-        g.pose().popMatrix();
-    }
 
-    /**
-     * Draws the given kills with the player's options in an area {@code screenWidth} wide, the first one {@code top}
-     * pixels down. The settings page uses it for its sample feed.
-     */
-    public static void draw(GuiGraphics guiGraphics, List<KillEntry> entries, String self, int screenWidth, int top) {
-        Font font = Minecraft.getInstance().font;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        Font font = minecraft.font;
+        String self = minecraft.player.getName().getString();
+
         List<KillEntry> ordered = new ArrayList<>(entries);
         if (KillFeed.reverseOrder) {
             java.util.Collections.reverse(ordered);
         }
 
+        int screenWidth = guiGraphics.guiWidth();
         long now = System.currentTimeMillis();
-        int y = top;
+        int y = KillFeed.positionY;
         for (KillEntry entry : ordered) {
             int width = entryWidth(font, entry, self);
             int baseX = KillFeed.rightSide ? screenWidth - width - KillFeed.marginX : KillFeed.marginX;
@@ -199,26 +115,12 @@ public final class KillFeedRenderer {
 
     private static MutableComponent nameComponent(String name, String self) {
         boolean isSelf = self.equals(name);
-        String text = (isSelf && KillFeed.showYouInKill ? " (YOU) " : " ") + StreamerMode.shown(name).toUpperCase(Locale.ROOT);
-        return KillFeedAssets.withFont(Component.literal(text), NAME_FONT)
+        String text = (isSelf && KillFeed.showYouInKill ? " (YOU) " : " ") + name.toUpperCase(Locale.ROOT);
+        return KillFeedAssets.withFont(Component.literal(text), KillFeedAssets.MCC_HUD_FONT)
                 .withStyle(Style.EMPTY.withColor(0xFFFFFF));
     }
 
     // --- Measuring ---
-
-    /** Room these kills take: the widest one, and all of them stacked. */
-    public static int width(List<KillEntry> entries) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) return 0;
-        String self = minecraft.player.getName().getString();
-        int width = 0;
-        for (KillEntry entry : entries) width = Math.max(width, entryWidth(minecraft.font, entry, self));
-        return Math.round(width * scale());
-    }
-
-    public static int height(List<KillEntry> entries) {
-        return Math.round(Math.max(0, entries.size() * (BAR_H + ENTRY_GAP) - ENTRY_GAP) * scale());
-    }
 
     private static int entryWidth(Font font, KillEntry entry, String self) {
         int width = 0;

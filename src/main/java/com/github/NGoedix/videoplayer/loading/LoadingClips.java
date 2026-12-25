@@ -33,7 +33,7 @@ final class LoadingClips {
     private static final long GIVE_UP_MS = 4000L;      // a clip with no frames by then is skipped
 
     /** Grayscale tint: a touch of blue so it sits with the rest of the screen. */
-    private static final int TINT = 0xDCE2EE;
+    private static final int TINT = 0xB4BAC6;
 
     private record Clip(Identifier id, Resource resource) {}
 

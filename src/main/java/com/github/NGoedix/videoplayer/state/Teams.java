@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** The ten teams' classic look. The server's own names, colours and icons (seasonal ones) win when it sends them. */
+/** The ten teams: names, colours and their heads from the event's pack. */
 public final class Teams {
 
     public record Look(String id, int number, String name, int rgb) {}
@@ -48,28 +48,17 @@ public final class Teams {
     }
 
     /**
-     * The team's head from the pack in a square cell (sharp at 8, 9, 16 and any larger size). A team the server gave a
-     * seasonal icon shows that one, so a reindeer is never drawn as a rabbit. {@code out} uses the pack's grey version.
-     */
-    public static void emblem(GuiGraphics g, CrownState.Team team, float x, float y, float cell, boolean out, float alpha) {
-        String path = team == null ? null : Art.glyph(team.icon());
-        if (path == null || !path.startsWith("_fonts/team")) path = "_fonts/team/" + look(team == null ? null : team.id()).id();
-        emblemAt(g, path, x, y, cell, out, alpha);
-    }
-
-    /**
-     * By colour name.
+     * The team's head from the pack in a square cell, sharp at 8, 9, 16 and any larger size.
      *
-     * @param season "", "christmas" or "halloween" (the website's event themes)
+     * @param season "", "christmas" or "halloween": the website's event themes
      */
-    public static void emblem(GuiGraphics g, String id, String season, float x, float y, float cell, boolean out, float alpha) {
-        String set = "christmas".equals(season) ? "team_winter" : "halloween".equals(season) ? "team_halloween" : "team";
-        emblemAt(g, "_fonts/" + set + "/" + look(id).id(), x, y, cell, out, alpha);
+    public static void emblem(GuiGraphics g, String id, String season, float x, float y, float cell) {
+        String team = look(id).id(), set = "christmas".equals(season) ? "team_winter/" : "halloween".equals(season) ? "team_halloween/" : "team/";
+        Art.crisp(g, "_fonts/" + (team.isEmpty() ? "team/spectator" : set + team), x, y, 16, cell, Ink.solid(Ink.WHITE));
     }
 
-    private static void emblemAt(GuiGraphics g, String path, float x, float y, float cell, boolean out, float alpha) {
-        if (path.endsWith("/")) path = "_fonts/team/spectator";
-        else if (out) path += path.startsWith("_fonts/team/") ? "_gray" : "_spec_gray";
-        Art.crisp(g, path, x, y, 16, cell, Ink.a(alpha, Ink.WHITE));
+    /** The pack's grey version, for a team this is not about yet. */
+    public static void faded(GuiGraphics g, String id, float x, float y, float cell) {
+        Art.crisp(g, "_fonts/team/" + look(id).id() + "_gray", x, y, 16, cell, Ink.a(0.6f, Ink.WHITE));
     }
 }

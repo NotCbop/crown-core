@@ -116,10 +116,6 @@ final class Source {
             return table("players", complete ? DAY : SOON, "players?select=id,name,uuid,public&order=id", Source::parsePlayers);
         }
 
-        Map<String, List<PlayerProfile.Badge>> customBadges() throws SiteException {
-            return table("badges", DAY, "config?key=like.playerBadges_*&select=key,value&order=key", Source::parseBadges);
-        }
-
         /** Results of the given events, missing ones fetched together. Events that were not played have none. */
         Map<String, Raw.Results> results(Collection<Raw.Event> events) throws SiteException {
             Map<String, Raw.Results> out = new HashMap<>();
@@ -273,7 +269,7 @@ final class Source {
             if (o.get("games") instanceof JsonArray list) {
                 for (JsonElement g : list) {
                     Games.Game game = Games.of(g.getAsString());
-                    if (game != null && game.kind() != Games.Kind.FINALE && !games.contains(game.id())) games.add(game.id());
+                    if (game != null && !game.id().equals("db") && !games.contains(game.id())) games.add(game.id());
                 }
             }
             Map<String, List<String>> roster = new LinkedHashMap<>();
@@ -289,7 +285,7 @@ final class Source {
             boolean mini = flag(o, "mini", false);
             out.add(new Raw.Event(new EventInfo(text(o, "id"), text(o, "name"), date,
                     date == null ? dateText : dateText(date), text(o, "season"), !mini && flag(o, "canon", true), mini, theme,
-                    List.copyOf(games), dodgebolt(o.get("dodgebolt"), theme), rows > 0, flag(o, "track_kd", true)), roster, rows));
+                    List.copyOf(games), dodgebolt(o.get("dodgebolt")), rows > 0, flag(o, "track_kd", true)), roster, rows));
         }
         return List.copyOf(out);
     }
@@ -310,7 +306,7 @@ final class Source {
     }
 
     /** Season 1 kept the winner of every round, newer events the two scores. A final without a score was not recorded. */
-    private static Dodgebolt dodgebolt(JsonElement el, String theme) {
+    private static Dodgebolt dodgebolt(JsonElement el) {
         if (!(el instanceof JsonObject o)) return null;
         String first = text(o, "finalist1"), second = text(o, "finalist2");
         if (first.isEmpty() || second.isEmpty()) return null;
@@ -323,8 +319,7 @@ final class Source {
             }
         }
         if (a == 0 && b == 0) return null;
-        String x = Raw.colour(first), y = Raw.colour(second);
-        return new Dodgebolt(x, Raw.teamName(theme, x), a, y, Raw.teamName(theme, y), b);
+        return new Dodgebolt(Raw.colour(first), a, Raw.colour(second), b);
     }
 
     static Map<String, Raw.Player> parsePlayers(JsonElement data) {
@@ -333,23 +328,6 @@ final class Source {
             JsonObject o = el.getAsJsonObject();
             String id = text(o, "id");
             out.put(id, new Raw.Player(id, text(o, "name"), Raw.uuidOf(text(o, "uuid")), flag(o, "public", false)));
-        }
-        return out;
-    }
-
-    static Map<String, List<PlayerProfile.Badge>> parseBadges(JsonElement data) {
-        Map<String, List<PlayerProfile.Badge>> out = new HashMap<>();
-        for (JsonElement el : data.getAsJsonArray()) {
-            JsonObject o = el.getAsJsonObject();
-            if (!(embedded(text(o, "value")) instanceof JsonArray list)) continue;
-            List<PlayerProfile.Badge> badges = new ArrayList<>();
-            for (JsonElement b : list) {
-                if (!(b instanceof JsonObject badge)) continue;
-                String label = text(badge, "label"), colour = text(badge, "color");
-                badges.add(new PlayerProfile.Badge("custom", label.isEmpty() ? "Badge" : label, text(badge, "desc"),
-                        colour.matches("#[0-9a-fA-F]{6}") ? Integer.parseInt(colour.substring(1), 16) : 0xF59E0B));
-            }
-            out.put(text(o, "key").replaceFirst("^playerBadges_", ""), List.copyOf(badges));
         }
         return out;
     }

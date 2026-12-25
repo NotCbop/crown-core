@@ -17,9 +17,8 @@ final class Album {
 
     final UUID id;
     final String name;
-    /** Your own; only yours shows deeds and gets new stickers stuck in before your eyes. */
+    /** Your own; only yours gets new stickers stuck in before your eyes. */
     final boolean own;
-    private final boolean sample;
     private final Set<String> stuck = new HashSet<>();
     private final Map<String, Long> sticking = new HashMap<>();
     private final Set<String> heard = new HashSet<>();
@@ -32,23 +31,17 @@ final class Album {
     long since;
     private Set<String> earned = Set.of();
 
-    Album(UUID id, String name, boolean own, boolean sample) {
+    Album(UUID id, String name, boolean own) {
         this.id = id;
         this.name = name;
         this.own = own;
-        this.sample = sample;
-        if (own && !sample) stuck.addAll(AlbumStore.stuck(id));
+        if (own) stuck.addAll(AlbumStore.stuck(id));
     }
 
     void update(Career fresh) {
         if (career == null) since = Motion.now();
         career = fresh;
         earned = fresh.earned();
-    }
-
-    /** The demo starts with an album that is only missing its newest stickers. */
-    void alreadyStuck(Set<String> ids) {
-        stuck.addAll(ids);
     }
 
     boolean has(Sticker s) {
@@ -71,7 +64,7 @@ final class Album {
         Long start = sticking.get(s.id());
         if (start == null) return waiting(s) ? 0f : 1f;
         if (now < start) return 0f;
-        if (now - start > 90 && heard.add(s.id())) Sfx.event("sticker", 0.94f + 0.04f * (heard.size() % 4));
+        if (now - start > 90 && heard.add(s.id())) Sfx.play("sticker", 0.94f + 0.04f * (heard.size() % 4));
         return Motion.progress(now, start, 0, StickerArt.STICK_MS);
     }
 
@@ -85,7 +78,7 @@ final class Album {
             fresh.add(s.id());
             at += NEXT_STICKER_MS;
         }
-        if (!fresh.isEmpty() && !sample) AlbumStore.stick(id, fresh);
+        if (!fresh.isEmpty()) AlbumStore.stick(id, fresh);
     }
 
     int count(List<Sticker> stickers) {
@@ -99,6 +92,6 @@ final class Album {
     }
 
     int total() {
-        return Sticker.ALL.size() - (own ? 0 : Sticker.DEEDS.size());
+        return Sticker.ALL.size();
     }
 }

@@ -16,9 +16,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 /**
  * The {@code crown:play} plugin channel shared with the CrownChampionshipUtils Paper plugin: plain
  * UTF-8 bodies (see {@link PlayBroadcastMessage}). S2C: {@code killfeed on|off}, {@code killmsg <text>},
- * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}, {@code state;<topic>;<json>}.
- * C2S: {@code version;<mod version>}, {@code hello;<what this build understands>}, {@code spectate;...}, {@code ready;...},
- * {@code acreport;...}.
+ * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}, {@code state;<topic>;<json>}
+ * (see {@link CrownState}). C2S: {@code version;<mod version>}, {@code hello;state}, {@code acreport;...}.
  */
 public class PacketHandler {
 
@@ -40,7 +39,7 @@ public class PacketHandler {
             String body = payload.body().trim();
             if (body.isEmpty()) return;
 
-            // "state;<topic>;<json>" — the event as the plugin sees it, and one-off moments (see CrownState).
+            // "state;<topic>;<json>" — the event as the plugin sees it: its games, the one being played, the clock.
             if (body.startsWith("state;")) {
                 String[] st = body.split(";", 3);
                 if (st.length == 3) context.client().execute(() -> CrownState.receive(st[1], st[2]));

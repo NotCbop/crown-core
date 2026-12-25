@@ -131,7 +131,7 @@ final class SeasonPage extends Page {
             HistoryEntry h = line.get(i);
             float x = x(i), y = y(h.place());
             if (i == chosen) Draw.rect(g, x - 0.5f, y, 1, Y1 + 8 - y, Ink.a(0.5f, Ink.GOLD));
-            Teams.emblem(g, h.team(), h.event().theme(), x - 8, y - 8, 16, false, 1f);
+            Teams.emblem(g, h.team(), h.event().theme(), x - 8, y - 8, 16);
             Type.on(g, Type.title(number(h)), x, Y1 + 11, Ink.solid(i == chosen ? Ink.GOLD : Ink.quietOn(PAPER)), PAPER, Type.CENTER);
         }
     }
@@ -149,7 +149,7 @@ final class SeasonPage extends Page {
     private void card(GuiGraphics g, HistoryEntry h) {
         int rgb = h.team().isEmpty() ? Ink.ROYAL : Ink.dark(Teams.look(h.team()).rgb(), 0.30f), y = 142;
         Kit.panel(g, 10, y, W - 20, 54, rgb, 1f, 4, Kit.DIAGONAL, true);
-        Teams.emblem(g, h.team(), h.event().theme(), 15, y + 11, 32, false, 1f);
+        Teams.emblem(g, h.team(), h.event().theme(), 15, y + 11, 32);
         FontDescription body = FontDescription.DEFAULT;
         Type.on(g, Type.fit(eventName(h), Type.TITLE, 134), 54, y + 7, Ink.solid(Ink.CREAM), rgb, Type.LEFT);
         String place = Type.ordinal(h.place()) + " of " + h.of() + " with " + Type.number(h.coins()) + " coins";

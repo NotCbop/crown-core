@@ -1,6 +1,5 @@
 package com.github.NGoedix.videoplayer.killfeed;
 
-import com.github.NGoedix.videoplayer.state.CrownState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -50,10 +49,8 @@ public class PlayerRef {
         return connection != null ? connection.getPlayerInfo(name) : null;
     }
 
-    /** The event's team colour, the same as in the rest of the HUD; without the event's data the one of the tab list. */
+    /** Tries to use the player's team colour, matching the coloured bars in the reference image. */
     private static int lookupColor(String name) {
-        CrownState.Player player = CrownState.playerByName(name);
-        if (player != null && player.teamInfo() != null) return player.teamInfo().rgb();
         PlayerInfo info = playerInfo(name);
         if (info != null) {
             PlayerTeam team = info.getTeam();

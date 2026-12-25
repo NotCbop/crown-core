@@ -25,8 +25,8 @@ import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Skins of people who are not on the server. One past event asks for forty of them, and Mojang answers only so many
- * questions a minute, so they wait in line (the newest first: that is what is on screen) and the answers stay on disk.
+ * Skins of people who are not on the server. Mojang answers only so many questions a minute, so they wait in line (the
+ * newest first: that is what is on screen) and the answers stay on disk.
  */
 final class SkinShelf {
 

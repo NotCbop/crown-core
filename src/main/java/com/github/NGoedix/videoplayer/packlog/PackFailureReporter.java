@@ -1,9 +1,7 @@
 package com.github.NGoedix.videoplayer.packlog;
 
 import com.github.NGoedix.videoplayer.Reference;
-import com.github.NGoedix.videoplayer.stream.StreamerMode;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -51,23 +49,14 @@ public final class PackFailureReporter {
     private static final Map<UUID, Long> RECENT = new ConcurrentHashMap<>();
     private static final ConcurrentLinkedQueue<Component> PENDING = new ConcurrentLinkedQueue<>();
 
-    /** How far this server's pack got, for the ready check; null until it has one. */
-    private static volatile ServerboundResourcePackPacket.Action lastStatus;
-
     private PackFailureReporter() {}
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PackFailureReporter::drain);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> lastStatus = null);
-    }
-
-    public static ServerboundResourcePackPacket.Action lastStatus() {
-        return lastStatus;
     }
 
     /** Called for every resource-pack status the client reports; only failures do anything. */
     public static void onStatus(UUID id, ServerboundResourcePackPacket.Action action) {
-        lastStatus = action;
         if (!enabled) return;
 
         String reason = switch (action) {
@@ -130,8 +119,7 @@ public final class PackFailureReporter {
                     .withStyle(ChatFormatting.RED));
         }
 
-        // The address itself would let anyone watching a stream open the log.
-        MutableComponent link = Component.literal(StreamerMode.server() ? "[open]" : url).withStyle(style -> style
+        MutableComponent link = Component.literal(url).withStyle(style -> style
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true)
                 .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))

@@ -49,9 +49,6 @@ final class BoardLine {
     /** The team's colour (0xRRGGBB), -1 when the name has none. */
     final int teamColor;
 
-    /** The line in pieces when streamer mode covers something in it (see {@link BoardCover}); else empty. */
-    List<BoardCover.Part> parts = List.of();
-
     private Component prefix;
     private Component suffix;
 

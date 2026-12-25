@@ -15,8 +15,7 @@ import java.util.List;
 
 /**
  * Lettering. Titles, names and scores use {@link #title} (the event's own font), sentences use {@link #body}
- * (Minecraft's), the one big number or heading of an element uses {@link #big}. Write words in Title Case or sentence case;
- * nothing in the kit is ever all caps.
+ * (Minecraft's), the one big number of a page uses {@link #gold}. Words are never written in all caps.
  */
 public final class Type {
 
@@ -40,7 +39,7 @@ public final class Type {
         return Component.literal(s);
     }
 
-    public static MutableComponent in(String s, FontDescription font) {
+    private static MutableComponent in(String s, FontDescription font) {
         return Component.literal(s).withStyle(Style.EMPTY.withFont(font));
     }
 
@@ -49,11 +48,6 @@ public final class Type {
     }
 
     // ---- drawing ----
-
-    /** Text with no shadow, e.g. dark lettering on gold. */
-    public static void plain(GuiGraphics g, Component c, float x, float y, int argb, int align) {
-        draw(g, c, x, y, 1f, argb, -1, align);
-    }
 
     /**
      * Text standing on a coloured surface: light lettering gets a hard shadow in the surface's darker tone, dark
@@ -90,27 +84,18 @@ public final class Type {
         g.pose().popMatrix();
     }
 
-    /**
-     * The one big thing of an element: the event's lettering at a whole-number scale with a hard outline and a lower
-     * lip, like the numbers on the pack's coin multiplier card. Gold by default: see {@link #gold}.
-     */
-    public static void big(GuiGraphics g, Component c, float x, float y, int scale, int argb, int outlineRgb, int align) {
-        float alpha = (argb >>> 24) / 255f;
+    /** One big number: the event's lettering at a whole-number scale, gold with a hard maroon outline and a lower lip. */
+    public static void gold(GuiGraphics g, String s, float x, float y, int scale, float alpha, int align) {
         if (alpha < 0.02f) return;
         Font font = font();
-        FormattedCharSequence text = c.getVisualOrderText();
-        float left = align == CENTER ? x - font.width(text) * scale / 2f : (align == RIGHT ? x - font.width(text) * scale : x);
+        FormattedCharSequence text = title(s).getVisualOrderText();
+        int w = font.width(text) * scale;
         g.pose().pushMatrix();
-        g.pose().translate(Math.round(left), y);
+        g.pose().translate(Math.round(align == CENTER ? x - w / 2f : align == RIGHT ? x - w : x), y);
         g.pose().scale(scale, scale);
-        Lettering.outlined(g, font.prepareText(recolour(text, outlineRgb), 0f, 0f, Ink.a(alpha, outlineRgb), false, false, 0),
-                font.prepareText(text, 0f, 0f, argb, false, false, 0), 1f / scale);
+        Lettering.outlined(g, font.prepareText(recolour(text, Ink.GOLD_OUTLINE), 0f, 0f, Ink.a(alpha, Ink.GOLD_OUTLINE), false, false, 0),
+                font.prepareText(text, 0f, 0f, Ink.a(alpha, Ink.GOLD), false, false, 0), 1f / scale);
         g.pose().popMatrix();
-    }
-
-    /** {@link #big} in the event's gold with its maroon edge. */
-    public static void gold(GuiGraphics g, String s, float x, float y, int scale, float alpha, int align) {
-        big(g, title(s), x, y, scale, Ink.a(alpha, Ink.GOLD), Ink.GOLD_OUTLINE, align);
     }
 
     private static FormattedCharSequence recolour(FormattedCharSequence seq, int rgb) {
@@ -183,22 +168,7 @@ public final class Type {
     /** Milliseconds as a countdown: "0:42", "12:05". Rounds up, like a clock that is still showing the second. */
     public static String clock(long ms) {
         long s = Math.max(0, (ms + 999) / 1000);
-        return (s / 60) + ":" + two(s % 60);
-    }
-
-    /** Milliseconds as a lap/split time: "0:42.31". */
-    public static String split(long ms) {
-        ms = Math.max(0, ms);
-        return (ms / 60000) + ":" + two((ms / 1000) % 60) + "." + two((ms % 1000) / 10);
-    }
-
-    private static String two(long n) {
-        return n < 10 ? "0" + n : Long.toString(n);
-    }
-
-    /** "+3", "-2", "0" with a real sign. */
-    public static String signed(long n) {
-        return n > 0 ? "+" + number(n) : number(n);
+        return s / 60 + (s % 60 < 10 ? ":0" : ":") + s % 60;
     }
 
     /** "1 kill" / "3 kills". */

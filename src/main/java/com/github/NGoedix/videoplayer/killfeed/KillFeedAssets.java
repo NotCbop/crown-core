@@ -23,12 +23,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Identifiers, fonts and icons of the kill feed: the server's pack while it is loaded, bundled copies otherwise. */
+/**
+ * Identifiers, fonts and icon helpers that mirror Trident's {@code Resources}/{@code FontCollection}
+ * so the kill feed pulls the exact same assets out of the resource pack. All rendering is plain
+ * vanilla {@code GuiGraphics} though, so it does not need SheepLib/Noxesium.
+ */
 public final class KillFeedAssets {
 
     private KillFeedAssets() {}
 
-    // --- Namespaces (the server's pack provides the mcc: assets) ---
+    // --- Namespaces (server resource pack provides the trident:/mcc: assets) ---
+    public static Identifier trident(String path) {
+        return Identifier.fromNamespaceAndPath("trident", path);
+    }
+
     public static Identifier mcc(String path) {
         return Identifier.fromNamespaceAndPath("mcc", path);
     }
@@ -39,10 +47,12 @@ public final class KillFeedAssets {
     }
 
     // --- Fonts ---
+    /** {@code trident:icon} font, used for the hard-coded kill-method glyphs (..). */
+    public static final Identifier TRIDENT_ICON_FONT = trident("icon");
     /** {@code mcc:icon} font, used for the skull / kills glyphs. */
     public static final Identifier MCC_ICON_FONT = mcc("icon");
-    /** The same two pictures from the mod itself, for previews without the event's pack. */
-    private static final Identifier BUNDLED_ICON_FONT = crown("kills");
+    /** {@code mcc:hud} font, used for player names. */
+    public static final Identifier MCC_HUD_FONT = mcc("hud");
 
     private static Style font(Identifier font) {
         return Style.EMPTY.withFont(new FontDescription.Resource(font));
@@ -52,16 +62,20 @@ public final class KillFeedAssets {
         return component.withStyle(font(font));
     }
 
+    /** A single glyph in the {@code trident:icon} font (e.g. {@code ''} = the bow). */
+    public static MutableComponent tridentGlyph(int codepoint) {
+        return withFont(Component.literal(new String(Character.toChars(codepoint))), TRIDENT_ICON_FONT);
+    }
+
     /**
      * Looks up the {@code mcc:icon} glyph that renders a given bitmap texture (e.g.
      * {@code _fonts/kills.png}) by reading {@code mcc:font/icon.json} from the server pack at
-     * runtime. Cached; falls back to the bundled copy if the pack does not provide it.
+     * runtime. Cached; returns {@code null} if the pack does not provide it.
      */
     public static MutableComponent mccIconByTexture(String texturePath) {
         Character ch = lookupMccIconChar(texturePath);
-        if (ch != null) return withFont(Component.literal(String.valueOf(ch.charValue())), MCC_ICON_FONT);
-        String bundled = texturePath.endsWith("kills.png") ? "\ue0f4" : "\ue166";
-        return withFont(Component.literal(bundled), BUNDLED_ICON_FONT);
+        if (ch == null) return null;
+        return withFont(Component.literal(String.valueOf(ch.charValue())), MCC_ICON_FONT);
     }
 
     private static final Map<String, Character> ICON_CHAR_CACHE = new HashMap<>();

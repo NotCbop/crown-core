@@ -6,7 +6,6 @@ import com.github.NGoedix.videoplayer.kit.Kit;
 import com.github.NGoedix.videoplayer.kit.Motion;
 import com.github.NGoedix.videoplayer.kit.Type;
 import com.github.NGoedix.videoplayer.state.Teams;
-import com.github.NGoedix.videoplayer.stream.StreamerMode;
 import com.github.NGoedix.videoplayer.web.PlayerProfile;
 import com.github.NGoedix.videoplayer.web.PlayerProfile.HistoryEntry;
 import com.github.NGoedix.videoplayer.web.Tier;
@@ -36,7 +35,7 @@ final class PlayerPage extends Page {
     @Override
     String title() {
         String known = album.career == null ? "" : album.career.profile.name();
-        return !known.isEmpty() ? StreamerMode.shown(known) : album.name == null ? "Somebody" : StreamerMode.shown(album.name);
+        return !known.isEmpty() ? known : album.name == null ? "Somebody" : album.name;
     }
 
     private int team() {
@@ -95,7 +94,7 @@ final class PlayerPage extends Page {
         PlayerProfile p = album.career.profile;
         SkinDoll.draw(g, p.uuid() != null ? p.uuid() : album.id, title(), 20, 26, 3);
         String last = album.career.lastTeam();
-        if (!last.isEmpty()) Teams.emblem(g, last, album.career.profile.history().getFirst().event().theme(), 56, 108, 24, false, 1f);
+        if (!last.isEmpty()) Teams.emblem(g, last, album.career.profile.history().getFirst().event().theme(), 56, 108, 24);
     }
 
     /** The one big number; coins for somebody without a Bar Score. Returns where the facts start. */
@@ -136,7 +135,7 @@ final class PlayerPage extends Page {
         Kit.well(g, 12, HEADS_Y - 3, W - 24, 23, paper(), 1f);
         for (int i = 0; i < worn.size(); i++) {
             HistoryEntry h = worn.get(i);
-            Teams.emblem(g, h.team(), h.event().theme(), HEADS_X + i * HEAD_STEP, HEADS_Y, 16, false, 1f);
+            Teams.emblem(g, h.team(), h.event().theme(), HEADS_X + i * HEAD_STEP, HEADS_Y, 16);
             if (h.champion()) Icon.draw(g, "crown", HEADS_X + i * HEAD_STEP + 4, HEADS_Y - 8, 1f);
         }
     }
@@ -149,7 +148,7 @@ final class PlayerPage extends Page {
         Type.on(g, Type.body("Your teams will line up here"), HEADS_X, HEADS_TITLE, Ink.solid(Ink.quietOn(paper())), paper(), Type.LEFT);
         Kit.well(g, 12, HEADS_Y - 3, W - 24, 23, paper(), 1f);
         int i = 0;
-        for (Teams.Look team : Teams.all()) Teams.emblem(g, team.id(), "", HEADS_X + i++ * HEAD_STEP, HEADS_Y, 16, true, 0.6f);
+        for (Teams.Look team : Teams.all()) Teams.faded(g, team.id(), HEADS_X + i++ * HEAD_STEP, HEADS_Y, 16);
     }
 
     @Override

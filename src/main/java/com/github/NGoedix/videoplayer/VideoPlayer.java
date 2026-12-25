@@ -1,6 +1,5 @@
 package com.github.NGoedix.videoplayer;
 
-import com.github.NGoedix.videoplayer.cutscene.CutsceneMessage;
 import com.github.NGoedix.videoplayer.network.ArrowMessage;
 import com.github.NGoedix.videoplayer.network.PacketHandler;
 import net.fabricmc.api.ModInitializer;
@@ -14,6 +13,5 @@ public class VideoPlayer implements ModInitializer {
         // Register payload types on both sides.
         PacketHandler.registerPayloads();
         ArrowMessage.register();
-        CutsceneMessage.register();
     }
 }

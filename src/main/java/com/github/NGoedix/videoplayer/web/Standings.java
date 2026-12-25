@@ -5,7 +5,6 @@ import com.github.NGoedix.videoplayer.state.Teams;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -102,10 +101,6 @@ final class Standings {
         return mine == null || !info.played() ? 0 : place(mine, teamCoins.values());
     }
 
-    boolean onRoster(String player) {
-        return teams.containsKey(player);
-    }
-
     boolean champion(String player) {
         String team = team(player);
         return info.dodgebolt() != null && !team.isEmpty() && team.equals(info.dodgebolt().winner());
@@ -121,12 +116,6 @@ final class Standings {
         return out;
     }
 
-    int gamesPlayed(String player) {
-        int n = 0;
-        for (Map<String, Integer> g : results.games().values()) if (g.containsKey(player)) n++;
-        return n;
-    }
-
     /** Scores by mod game id: the listed games in play order, then any other the event has results for. */
     Map<String, Map<String, Integer>> games() {
         Map<String, Map<String, Integer>> known = new LinkedHashMap<>(), out = new LinkedHashMap<>();
@@ -137,50 +126,5 @@ final class Standings {
         for (String id : info.games()) if (known.containsKey(id)) out.put(id, known.get(id));
         known.forEach(out::putIfAbsent);
         return out;
-    }
-
-    EventDetail detail(Map<String, Raw.Player> people) {
-        List<PlayerResult> players = new ArrayList<>();
-        for (String id : new LinkedHashSet<>(field)) {
-            Raw.Player p = people.getOrDefault(id, Raw.Player.missing(id));
-            Raw.Kd kd = kd(id);
-            players.add(new PlayerResult(id, p.uuid(), p.name(), team(id), coins(id), place(id), kd.kills(), kd.deaths(), perGame(id)));
-        }
-        players.sort(Comparator.comparingInt(PlayerResult::coins).reversed().thenComparing(PlayerResult::name, String.CASE_INSENSITIVE_ORDER));
-
-        List<TeamResult> sides = new ArrayList<>();
-        teamCoins.forEach((team, total) -> {
-            List<PlayerResult> members = players.stream().filter(p -> p.team().equals(team)).toList();
-            Map<String, Integer> perGame = new LinkedHashMap<>();
-            games().forEach((game, scores) -> perGame.put(game, teamTotal(team, scores)));
-            sides.add(new TeamResult(team, Raw.teamName(info.theme(), team), Teams.look(team).rgb(), total, teamPlace(team),
-                    members.stream().mapToInt(PlayerResult::kills).sum(), members.stream().mapToInt(PlayerResult::deaths).sum(), perGame, members));
-        });
-        sides.sort(Comparator.comparingInt(TeamResult::coins).reversed());
-
-        List<GameResult> games = new ArrayList<>();
-        games().forEach((game, scores) -> games.add(gameResult(game, scores, sides, players)));
-        return new EventDetail(info, List.copyOf(sides), List.copyOf(players), List.copyOf(games));
-    }
-
-    private int teamTotal(String team, Map<String, Integer> scores) {
-        return event.roster().get(team).stream().mapToInt(p -> scores.getOrDefault(p, 0)).sum();
-    }
-
-    private static GameResult gameResult(String game, Map<String, Integer> scores, List<TeamResult> sides, List<PlayerResult> players) {
-        List<Integer> teamScores = sides.stream().map(t -> t.perGame().get(game)).toList();
-        List<GameResult.TeamScore> teams = new ArrayList<>();
-        for (TeamResult t : sides) {
-            int c = t.perGame().get(game);
-            teams.add(new GameResult.TeamScore(t.teamId(), t.name(), t.rgb(), c, place(c, teamScores)));
-        }
-        teams.sort(Comparator.comparingInt(GameResult.TeamScore::place));
-        List<GameResult.PlayerScore> list = new ArrayList<>();
-        for (PlayerResult p : players) {
-            Integer c = scores.get(p.playerId());
-            if (c != null) list.add(new GameResult.PlayerScore(p.playerId(), p.uuid(), p.name(), p.team(), c, place(c, scores.values())));
-        }
-        list.sort(Comparator.comparingInt(GameResult.PlayerScore::place));
-        return new GameResult(game, List.copyOf(teams), List.copyOf(list));
     }
 }

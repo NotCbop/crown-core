@@ -10,7 +10,6 @@ public final class Ink {
     public static final int GOLD = 0xFFD21A;
     public static final int GOLD_WARM = 0xF9B80F;
     public static final int GOLD_UNDER = 0xD9780A;
-    public static final int GOLD_DEEP = 0xA34E06;
 
     public static final int ROYAL = 0x1F62E0;
     public static final int BRIGHT = 0x3F86FF;
@@ -21,11 +20,6 @@ public final class Ink {
     public static final int WHITE = 0xFFFFFF;
     public static final int CREAM = 0xFFF9E8;
     public static final int PAPER = 0xFBEFD0;
-    public static final int PAPER_INK = 0x5A2A12;
-
-    public static final int GOOD = 0x7BE04B;
-    public static final int BAD = 0xFF5A4D;
-    public static final int WARN = 0xFFB02E;
 
     private Ink() {}
 
@@ -75,11 +69,6 @@ public final class Ink {
     /** Perceived brightness 0..1, to choose between white and dark lettering. */
     public static float luma(int rgb) {
         return (0.299f * ((rgb >> 16) & 255) + 0.587f * ((rgb >> 8) & 255) + 0.114f * (rgb & 255)) / 255f;
-    }
-
-    /** Lettering colour for a surface: warm white, or deep maroon on yellow/gold/paper. */
-    public static int textOn(int surface) {
-        return luma(surface) > 0.74f ? GOLD_OUTLINE : CREAM;
     }
 
     public static float clamp01(float v) {

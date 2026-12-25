@@ -24,7 +24,7 @@ final class StickerArt {
      */
     static void stuck(GuiGraphics g, Sticker s, float x, float y, float w, float h, float p, float lift) {
         if (p <= 0f) return;
-        float down = Motion.reduced() ? 1f : Motion.out(p), high = 1f - down;
+        float down = Motion.out(p), high = 1f - down;
         float alpha = Math.min(1f, p * 4f);
         float cx = x + w / 2f + leanX(s), cy = y + h / 2f + leanY(s);
         float scale = 1f + high * 0.7f;

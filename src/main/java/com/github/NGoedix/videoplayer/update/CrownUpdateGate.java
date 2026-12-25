@@ -1,7 +1,6 @@
 package com.github.NGoedix.videoplayer.update;
 
 import com.github.NGoedix.videoplayer.Reference;
-import com.github.NGoedix.videoplayer.stream.StreamerMode;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Keeps players with an outdated CrownCore out of a Crown server <em>before</em> they join.
@@ -39,6 +39,8 @@ public final class CrownUpdateGate {
 
     private static final String TAG = "crowncore:";
     private static final String DEFAULT_URL = "https://modrinth.com/mod/crown-core";
+    /** Any server can write anything in its ping, so only something that reads like a version is one. */
+    private static final Pattern VERSION = Pattern.compile("\\d{1,4}(\\.\\d{1,4}){0,3}([-+][0-9A-Za-z.]{1,24})?");
 
     public record Requirement(String version, String url) {}
 
@@ -73,16 +75,14 @@ public final class CrownUpdateGate {
             String u = body.substring(bar + 1).trim();
             if (u.startsWith("https://")) url = u;
         }
-        if (!ReleaseCheck.readable(version)) return null;
+        if (!VERSION.matcher(version).matches()) return null;
         return new Requirement(version, url);
     }
 
     /** The requirement this mod fails, or null when it may join. */
     public static Requirement blocking(ServerData data) {
         Requirement r = requirement(data);
-        if (r == null || compareVersions(ownVersion(), r.version()) >= 0) return null;
-        UpdateNotice.askedForByServer(r.version());
-        return r;
+        return r != null && compareVersions(ownVersion(), r.version()) < 0 ? r : null;
     }
 
     /** Compares "1.1.3"-style versions part by part (numbers as numbers; anything after a '-' or '+' is ignored). */
@@ -107,11 +107,6 @@ public final class CrownUpdateGate {
         return n;
     }
 
-    private static String needs(Requirement r) {
-        return StreamerMode.server() ? "This server needs a newer CrownCore."
-                : "This server needs CrownCore " + r.version() + " or newer. You have " + ownVersion() + ".";
-    }
-
     /** Instead of connecting: what is wrong, and the way to the download. */
     public static void showBlocked(Screen parent, Requirement r) {
         Minecraft mc = Minecraft.getInstance();
@@ -122,7 +117,8 @@ public final class CrownUpdateGate {
             else if (yes) ConfirmLinkScreen.confirmLinkNow(parent, r.url(), false);
         },
                 Component.literal("CrownCore update required").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
-                Component.literal(needs(r) + "\n\nDownload the update, replace the old CrownCore jar in your mods folder"
+                Component.literal("This server needs CrownCore " + r.version() + " or newer. You have "
+                        + ownVersion() + ".\n\nDownload the update, replace the old CrownCore jar in your mods folder"
                         + " and restart the game."),
                 Component.literal("Get the update"),
                 Component.literal("Back")));
@@ -146,8 +142,7 @@ public final class CrownUpdateGate {
         int tx = x + size + 4;
         g.drawString(font, Component.literal("CrownCore update required").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
                 tx, y + 1, 0xFFFFFFFF);
-        g.drawString(font, StreamerMode.server() ? "This server needs a newer one."
-                        : "You have " + ownVersion() + ", this server needs " + r.version() + ".",
+        g.drawString(font, "You have " + ownVersion() + ", this server needs " + r.version() + ".",
                 tx, y + 12, 0xFFD8C8C8);
         g.drawString(font, "Join for the download link.", tx, y + 22, 0xFFFFC83D);
     }

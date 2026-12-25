@@ -1,7 +1,7 @@
 package com.github.NGoedix.videoplayer.scoreboard;
 
 import com.github.NGoedix.videoplayer.Reference;
-import com.github.NGoedix.videoplayer.settings.ConfigFile;
+import com.github.NGoedix.videoplayer.util.ConfigFile;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;

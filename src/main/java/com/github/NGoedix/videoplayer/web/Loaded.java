@@ -12,9 +12,4 @@ public record Loaded<T>(T value, boolean loading, String error) {
     public boolean ready() {
         return value != null;
     }
-
-    /** Nothing to show and nothing coming: draw {@link #error()}. */
-    public boolean failed() {
-        return value == null && !loading;
-    }
 }

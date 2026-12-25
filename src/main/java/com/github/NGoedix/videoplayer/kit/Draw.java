@@ -241,11 +241,6 @@ public final class Draw {
 
     // ---- textures ----
 
-    /** A whole texture at its own size, tinted. */
-    public static void image(GuiGraphics g, Identifier texture, float x, float y, int w, int h, int argb) {
-        image(g, texture, x, y, w, h, 0, 0, w, h, w, h, argb);
-    }
-
     /** Part of a texture ({@code u,v,uw,vh} in texels) into a float-placed box. */
     public static void image(GuiGraphics g, Identifier texture, float x, float y, float w, float h,
                              int u, int v, int uw, int vh, int texW, int texH, int argb) {
@@ -257,24 +252,15 @@ public final class Draw {
         g.pose().popMatrix();
     }
 
-    /** Repeats a seamless texture over an area at 1:1, scrolled by {@code ox,oy} pixels; the edge tiles are cut to fit. */
-    public static void tile(GuiGraphics g, Identifier texture, int texW, int texH, int x, int y, int w, int h,
-                            float ox, float oy, int argb) {
-        tile(g, texture, texW, texH, 1, x, y, w, h, ox, oy, argb);
-    }
-
-    /** The same with the first of {@code frames} pictures standing on top of each other in the texture. */
-    public static void tile(GuiGraphics g, Identifier texture, int texW, int texH, int frames, int x, int y, int w, int h,
-                            float ox, float oy, int argb) {
+    /** Repeats the first of {@code frames} seamless pictures standing on top of each other in a texture, 1 texel = 1 GUI pixel. */
+    public static void tile(GuiGraphics g, Identifier texture, int texW, int texH, int frames, int x, int y, int w, int h, int argb) {
         if ((argb >>> 24) == 0) return;
         AbstractTexture t = Minecraft.getInstance().getTextureManager().getTexture(texture);
         Tiles tiles = new Tiles(TextureSetup.singleTexture(t.getTextureView(), t.getSampler()), new Matrix3x2f(g.pose()), argb, CLIPS.peekLast());
-        float sx = x - mod(ox, texW), sy = y - mod(oy, texH);
-        for (float ty = sy; ty < y + h; ty += texH) {
-            for (float tx = sx; tx < x + w; tx += texW) {
-                float x0 = Math.max(tx, x), y0 = Math.max(ty, y), x1 = Math.min(tx + texW, x + w), y1 = Math.min(ty + texH, y + h);
-                if (x1 <= x0 || y1 <= y0) continue;
-                tiles.add(x0, y0, x1, y1, (x0 - tx) / texW, (x1 - tx) / texW, (y0 - ty) / texH / frames, (y1 - ty) / texH / frames);
+        for (int ty = y; ty < y + h; ty += texH) {
+            for (int tx = x; tx < x + w; tx += texW) {
+                int cw = Math.min(texW, x + w - tx), ch = Math.min(texH, y + h - ty);
+                tiles.add(tx, ty, tx + cw, ty + ch, 0f, cw / (float) texW, 0f, ch / (float) (texH * frames));
             }
         }
         tiles.submit(g, x, y, w, h);
@@ -354,21 +340,7 @@ public final class Draw {
         }
     }
 
-    /** A GUI sprite ({@code textures/gui/sprites/...}) at a float position. */
-    public static void sprite(GuiGraphics g, Identifier sprite, float x, float y, int w, int h, int argb) {
-        if ((argb >>> 24) == 0) return;
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, w, h, argb);
-        g.pose().popMatrix();
-    }
-
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("crown", path);
-    }
-
-    private static float mod(float v, float m) {
-        float r = v % m;
-        return r < 0 ? r + m : r;
     }
 }

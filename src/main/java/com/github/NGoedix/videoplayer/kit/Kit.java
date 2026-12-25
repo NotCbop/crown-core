@@ -4,8 +4,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The surfaces everything Crown is made of, taken from the event's team cards: enamel panels with cut corners and
- * light facets, gold plates with a maroon outline and two glints, white broken linework, slanted team strips.
+ * The surfaces the album and the pause menu's games are made of, taken from the event's team cards: enamel panels with
+ * cut corners and light facets, gold plates with a maroon outline and two glints, slanted strips, gold diamonds.
  * Coordinates are whole GUI pixels; animate by moving {@code g.pose()}.
  */
 public final class Kit {
@@ -13,10 +13,8 @@ public final class Kit {
     public static final int TL = 1, TR = 2, BR = 4, BL = 8;
     /** The usual cut: top right and bottom left. */
     public static final int DIAGONAL = TR | BL;
-    public static final int BOTTOM = BL | BR;
-    public static final int TOP = TL | TR;
     public static final int ALL = 15;
-    public static final int NONE = 0;
+    private static final int BOTTOM = BL | BR;
 
     private Kit() {}
 
@@ -53,11 +51,7 @@ public final class Kit {
 
     // ---- enamel ----
 
-    /** The standard enamel panel: 3 px diagonal cut, outline, facets, soft drop shadow. */
-    public static void panel(GuiGraphics g, int x, int y, int w, int h, int rgb, float alpha) {
-        panel(g, x, y, w, h, rgb, alpha, 3, DIAGONAL, true);
-    }
-
+    /** An enamel panel: corners cut by {@code c}, a dark outline, a lit top edge and a soft drop shadow. */
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int rgb, float alpha, int c, int corners, boolean facets) {
         if (alpha <= 0.01f || w < 4 || h < 4) return;
         Draw.begin();
@@ -102,13 +96,10 @@ public final class Kit {
 
     // ---- gold ----
 
-    /** The hanging gold plate of the team cards: square on top, both bottom corners cut. */
-    public static void plate(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        plate(g, x, y, w, h, alpha, BOTTOM, -1f);
-    }
-
     /**
-     * @param corners which corners are cut ({@link #BOTTOM} hangs from an edge, {@link #TOP} sits on one)
+     * The gold plate of the team cards.
+     *
+     * @param corners which corners are cut, both lower ones when it hangs from an edge
      * @param glint   0..1 while a light sweep crosses it once, -1 at rest
      */
     public static void plate(GuiGraphics g, int x, int y, int w, int h, float alpha, int corners, float glint) {
@@ -153,26 +144,26 @@ public final class Kit {
         Draw.quad(g, argb, tl, y, bl, y + h, br, y + h, tr, y);
     }
 
-    /** Dark maroon lettering for gold plates. */
-    public static void plateText(GuiGraphics g, Component text, float x, float y, float alpha, int align) {
-        Type.draw(g, text, x, y, 1f, Ink.a(alpha, Ink.GOLD_OUTLINE), Ink.GOLD_LIGHT, align);
-    }
-
-    /** A plate sized to its title, hanging at {@code x,y}; returns its width. Height is 15. */
-    public static int titlePlate(GuiGraphics g, String title, int x, int y, float alpha, float glint) {
+    /** A plate sized to its title, hanging at {@code x,y}. Height 15. */
+    public static void titlePlate(GuiGraphics g, String title, int x, int y, float alpha) {
         Component t = Type.title(title);
-        int w = Type.width(t) + 18;
-        plate(g, x, y, w, 15, alpha, BOTTOM, glint);
-        plateText(g, t, x + 9, y + 3, alpha, Type.LEFT);
-        return w;
+        plate(g, x, y, Type.width(t) + 18, 15, alpha, BOTTOM, -1f);
+        Type.draw(g, t, x + 9, y + 3, 1f, Ink.a(alpha, Ink.GOLD_OUTLINE), Ink.GOLD_LIGHT, Type.LEFT);
     }
 
-    // ---- strips, bars, trim ----
+    /** The big plate that names a whole screen. It slides down from the top edge once and catches the light. Height 31. */
+    public static void hangingPlate(GuiGraphics g, Component title, int x, long openedAt, long now) {
+        float down = Motion.out(Motion.progress(now, openedAt, 0, 520)), since = (now - openedAt - 350) / 900f;
+        g.pose().pushMatrix();
+        g.pose().translate(0f, (down - 1f) * 31f);
+        plate(g, x, -2, Type.width(title) * 2 + 30, 31, 1f, BOTTOM, since >= 0f && since <= 1f ? since : -1f);
+        Type.draw(g, title, x + 15, 4, 2f, Ink.solid(Ink.GOLD_OUTLINE), Ink.GOLD_LIGHT, Type.LEFT);
+        g.pose().popMatrix();
+    }
 
-    /**
-     * A row: solid colour with a slanted right end (pixel steps), lit top edge and dark underside. The team's row,
-     * a list entry, a name tag.
-     */
+    // ---- strips, gauges, trim ----
+
+    /** A row: solid colour with a slanted right end (pixel steps), lit top edge and dark underside. */
     public static void strip(GuiGraphics g, int x, int y, int w, int h, int rgb, float alpha, int slant) {
         if (alpha <= 0.01f || w <= 0 || h <= 0) return;
         Draw.begin();
@@ -182,20 +173,6 @@ public final class Kit {
             int col = r == 0 ? Ink.a(alpha, Ink.light(rgb, 0.32f)) : r == h - 1 ? Ink.a(alpha, Ink.dark(rgb, 0.38f))
                     : lerp(top, bottom, r / (float) h);
             Draw.fill(g, x, y + r, x + w - in, y + r + 1, col);
-        }
-        Draw.end(g);
-    }
-
-    /** The strip's mirror image: slanted left end, for right-aligned pieces. */
-    public static void stripLeft(GuiGraphics g, int x, int y, int w, int h, int rgb, float alpha, int slant) {
-        if (alpha <= 0.01f || w <= 0 || h <= 0) return;
-        Draw.begin();
-        int top = Ink.a(alpha, Ink.light(rgb, 0.05f)), bottom = Ink.a(alpha, Ink.dark(rgb, 0.10f));
-        for (int r = 0; r < h; r++) {
-            int in = Math.round(slant * r / (float) Math.max(1, h - 1));
-            int col = r == 0 ? Ink.a(alpha, Ink.light(rgb, 0.32f)) : r == h - 1 ? Ink.a(alpha, Ink.dark(rgb, 0.38f))
-                    : lerp(top, bottom, r / (float) h);
-            Draw.fill(g, x + in, y + r, x + w, y + r + 1, col);
         }
         Draw.end(g);
     }
@@ -212,22 +189,6 @@ public final class Kit {
             Draw.rect(g, x + 1 + Math.max(0f, fill - 1f), y + 1, Math.min(1f, fill), h - 2, Ink.a(alpha, Ink.light(rgb, 0.7f)));
         }
         Draw.end(g);
-    }
-
-    /** Small gold diamonds, {@code filled} of {@code total} (rounds won, lives left); returns the width used. */
-    public static int pips(GuiGraphics g, int x, int y, int total, int filled, float alpha, int surface) {
-        total = Math.min(total, 100);
-        Draw.begin();
-        for (int i = 0; i < total; i++) {
-            if (i < filled) {
-                diamond(g, x + i * 8, y, 7, alpha);
-            } else {
-                rhombus(g, x + i * 8, y, 7, Ink.a(alpha, Ink.dark(surface, 0.55f)));
-                rhombus(g, x + i * 8 + 1, y + 1, 5, Ink.a(alpha, Ink.dark(surface, 0.3f)));
-            }
-        }
-        Draw.end(g);
-        return Math.max(0, total * 8 - 1);
     }
 
     /** Pixel-stepped diamond of an odd size in one colour. */
@@ -274,56 +235,8 @@ public final class Kit {
         Draw.end(g);
     }
 
-    /**
-     * The team cards' white linework around an area: broken lines, a cut top-right corner, gold triangles and one
-     * diamond. {@code p} 0..1 draws the lines on.
-     */
-    public static void frame(GuiGraphics g, int x, int y, int w, int h, float alpha, float p) {
-        if (alpha <= 0.01f || w < 60 || h < 40) return;
-        Draw.begin();
-        int white = Ink.a(alpha, Ink.WHITE);
-        float k = Motion.out(Ink.clamp01(p));
-        int cutSize = 9;
-        int r = x + w, b = y + h;
-        // top: long dash, small dash, ... , long dash into the cut corner
-        lineH(g, x + 14, y, Math.round((w * 0.32f) * k), white);
-        slash(g, x + 14 + Math.round(w * 0.32f) + 3, y, white, k);
-        int tr = Math.round(w * 0.30f * k);
-        lineH(g, r - cutSize - tr, y, tr, white);
-        slash(g, r - cutSize - Math.round(w * 0.30f) - 9, y, white, k);
-        // the cut
-        for (int i = 0; i < Math.round(cutSize * k); i++) Draw.fill(g, r - cutSize + i, y + i, r - cutSize + i + 2, y + i + 2, white);
-        // sides
-        int side = Math.round((h - 34) * k);
-        Draw.fill(g, x, y + 14, x + 2, y + 14 + side, white);
-        Draw.fill(g, r - 2, y + cutSize, r, y + cutSize + Math.round((h - 30) * k), white);
-        Draw.fill(g, x, b - 16, x + 2, b - 11, white);
-        Draw.fill(g, r - 2, b - 16, r, b - 11, white);
-        // bottom
-        int bot = Math.round(w * 0.24f * k);
-        lineH(g, x + 11, b - 2, bot, white);
-        slash(g, x + 11 + Math.round(w * 0.24f) + 3, b - 2, white, k);
-        lineH(g, r - 11 - bot, b - 2, bot, white);
-        slash(g, r - 11 - Math.round(w * 0.24f) - 9, b - 2, white, k);
-        diamond(g, x - 4, y - 4, 11, alpha * k);
-        corner(g, x, b - 7, BL, alpha * k);
-        corner(g, r - 7, b - 7, BR, alpha * k);
-        corner(g, r - 7, y, TR, alpha * k);
-        Draw.end(g);
-    }
-
-    private static void lineH(GuiGraphics g, int x, int y, int w, int argb) {
-        if (w > 0) Draw.fill(g, x, y, x + w, y + 2, argb);
-    }
-
-    private static void slash(GuiGraphics g, int x, int y, int argb, float k) {
-        if (k < 0.6f) return;
-        Draw.fill(g, x, y, x + 5, y + 1, argb);
-        Draw.fill(g, x + 1, y + 1, x + 6, y + 2, argb);
-    }
-
     /** ARGB blend. */
-    public static int lerp(int from, int to, float t) {
+    private static int lerp(int from, int to, float t) {
         int a = Math.round((from >>> 24) + ((to >>> 24) - (from >>> 24)) * t);
         return (a << 24) | Ink.mix(from & 0xFFFFFF, to & 0xFFFFFF, t);
     }

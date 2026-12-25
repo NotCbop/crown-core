@@ -31,8 +31,6 @@ public final class KillFeed {
     public static int positionY = 20;
     /** Horizontal gap kept between the feed and the screen edge, in pixels. */
     public static int marginX = 6;
-    /** 1 = the size it is drawn for. */
-    public static float scale = 1f;
     public static boolean reverseOrder = false;
     public static boolean showYouInKill = true;
 
@@ -95,18 +93,13 @@ public final class KillFeed {
      * server-enabled, AND not hidden by the player.
      */
     public static boolean shouldShow() {
-        return com.github.NGoedix.videoplayer.client.CrownServer.isPresent() && enabled && userEnabled
-                && !com.github.NGoedix.videoplayer.replay.play.ReplayPlayer.active();
+        return com.github.NGoedix.videoplayer.client.CrownServer.isPresent() && enabled && userEnabled;
     }
 
     private static void tick() {
-        if (shouldShow() && !ENTRIES.isEmpty()) expire(ENTRIES);
-    }
-
-    /** Starts the slide-out of kills that have been up long enough and drops the ones that are gone. */
-    public static void expire(List<KillEntry> entries) {
+        if (!shouldShow() || ENTRIES.isEmpty()) return;
         long now = System.currentTimeMillis();
-        java.util.Iterator<KillEntry> it = entries.iterator();
+        java.util.Iterator<KillEntry> it = ENTRIES.iterator();
         while (it.hasNext()) {
             KillEntry entry = it.next();
             if (entry.removingAt == 0L) {

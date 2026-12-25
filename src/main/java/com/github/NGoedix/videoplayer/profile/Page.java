@@ -54,7 +54,7 @@ abstract class Page {
     }
 
     final void heading(GuiGraphics g, String right) {
-        Kit.titlePlate(g, title(), 12, -3, 1f, -1f);
+        Kit.titlePlate(g, title(), 12, -3, 1f);
         if (!right.isEmpty()) Type.on(g, Type.body(right), W - 14, 7, Ink.solid(Ink.quietOn(paper())), paper(), Type.RIGHT);
     }
 

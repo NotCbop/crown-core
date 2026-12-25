@@ -42,7 +42,6 @@ final class Site {
     private Access access;
     private long downUntil;
     private String downWhy;
-    private int requests;
 
     Site(String home) {
         this.home = home;
@@ -70,11 +69,6 @@ final class Site {
             downWhy = e.getMessage();
             throw e;
         }
-    }
-
-    /** How many requests were sent so far. */
-    synchronized int requests() {
-        return requests;
     }
 
     private JsonArray pages(String query) throws SiteException, Refused {
@@ -137,7 +131,6 @@ final class Site {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 if (attempt > 0) Thread.sleep(800);
-                requests++;
                 HttpResponse<String> reply = send(request);
                 int code = reply.statusCode();
                 if (code == 200 || code == 206) return reply;

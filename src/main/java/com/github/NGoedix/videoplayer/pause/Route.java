@@ -17,21 +17,28 @@ import java.util.List;
 
 /**
  * The evening as a road from top to bottom: the games behind you with your team's place, the one you are in as a big
- * stop with its logo, closed gates for the ones nobody has picked yet, and Dodgebolt at the end. When there is no room
- * for everything the gates merge first, then the oldest games fold away.
+ * stop with its logo, question marks for the ones nobody has picked yet, and Dodgebolt at the end. When there is no room
+ * for everything the coming games merge first, then the oldest ones fold away.
  */
 final class Route {
 
-    private enum Kind { FOLDED, DONE, HERE, GATE, FINALE }
+    private enum Kind { FOLDED, DONE, HERE, COMING, FINALE }
 
-    private record Stop(Kind kind, Games.Game game, String name) {}
+    /** @param place where your team came in, 0 when that is not known */
+    private record Stop(Kind kind, Games.Game game, String name, int place) {
+        Stop(Kind kind, Games.Game game, String name) {
+            this(kind, game, name, 0);
+        }
+    }
 
-    private static final int INDENT = 17;
     /** Extra room above the big stop for the plate on its edge. */
     private static final int PLATE = 5;
-    private static final int GATE_RGB = 0x1B3E94;
+    private static final int COMING_RGB = 0x1B3E94;
 
     private final int x, y, w, h;
+    /** Too narrow for the road itself and for medals: only the stops, with the places in letters. */
+    private final boolean narrow;
+    private final int indent;
     private List<Stop> stops = List.of();
     private CrownState.Event event;
     private Phase phase;
@@ -44,7 +51,9 @@ final class Route {
         this.y = y;
         this.w = w;
         this.h = h;
-        this.tile = w < 145 ? 18 : 24;
+        narrow = w < 125;
+        indent = narrow ? 0 : 17;
+        tile = narrow ? 16 : w < 145 ? 18 : 24;
     }
 
     // ---- what is on the road ----
@@ -60,8 +69,10 @@ final class Route {
         if (!done.isEmpty() && here != null && here == Games.of(done.getLast())) done.removeLast();
         else if (here == null && phase == Phase.VOTING && !done.isEmpty() && done.size() >= e.num()) here = Games.of(done.removeLast());
         int total = Math.max(e.of(), done.size());
-        boolean over = phase == Phase.FINISHED || finale || (total > 0 && done.size() >= total && here == null);
-        int gatesFrom = done.size() + (over ? 1 : 2);
+        // Past the last game the server counts one too many, whether or not every game was played.
+        boolean over = phase == Phase.FINISHED || finale || (total > 0 && here == null && (done.size() >= total || e.num() > e.of()));
+        // Usually the same; the host may have skipped a number.
+        int comingFrom = Math.max(done.size() + 2, e.num() + 1);
 
         rowH = Math.max(12, Math.min(18, h / 16));
         gap = h < 170 ? 2 : 3;
@@ -69,10 +80,10 @@ final class Route {
         int fold = 0;
         boolean merge = false;
         while (true) {
-            stops = list(e, done, here, fold, merge, over, finale, gatesFrom, total);
+            stops = list(e, done, here, fold, merge, over, finale, comingFrom, total);
             int need = hereMin + PLATE + (stops.size() - 1) * (rowH + gap);
             if (need <= h) break;
-            if (!merge && total - gatesFrom >= 1 && !over) merge = true;
+            if (!merge && total - comingFrom >= 1 && !over) merge = true;
             else if (fold < done.size()) fold += fold == 0 ? 2 : 1;
             else break;
         }
@@ -80,23 +91,24 @@ final class Route {
     }
 
     private static List<Stop> list(CrownState.Event e, List<String> done, Games.Game here, int fold, boolean merge,
-                                   boolean over, boolean finale, int gatesFrom, int total) {
+                                   boolean over, boolean finale, int comingFrom, int total) {
         List<Stop> out = new ArrayList<>();
         int skip = Math.min(fold, done.size());
         if (skip > 0) out.add(new Stop(Kind.FOLDED, null, Type.count(skip, "game before", "games before")));
-        for (String id : done.subList(skip, done.size())) {
-            Games.Game game = Games.of(id);
-            out.add(new Stop(Kind.DONE, game, game == null ? id : game.name()));
+        for (int i = skip; i < done.size(); i++) {
+            Games.Game game = Games.of(done.get(i));
+            int place = i < e.places().size() ? e.places().get(i) : 0;
+            out.add(new Stop(Kind.DONE, game, game == null ? done.get(i) : game.name(), place));
         }
         if (finale || over) {
             out.add(new Stop(Kind.HERE, Games.of("db"), "Dodgebolt"));
             return out;
         }
         out.add(new Stop(Kind.HERE, here, here == null ? "" : here.name()));
-        if (merge && gatesFrom < total) {
-            out.add(new Stop(Kind.GATE, null, "Games " + gatesFrom + " to " + total));
+        if (merge && comingFrom < total) {
+            out.add(new Stop(Kind.COMING, null, "Games " + comingFrom + " to " + total));
         } else {
-            for (int n = gatesFrom; n <= total; n++) out.add(new Stop(Kind.GATE, null, "Game " + n));
+            for (int n = comingFrom; n <= total; n++) out.add(new Stop(Kind.COMING, null, "Game " + n));
         }
         out.add(new Stop(Kind.FINALE, Games.of("db"), "Dodgebolt"));
         return out;
@@ -124,16 +136,16 @@ final class Route {
 
     void draw(GuiGraphics g, long openedAt, long now) {
         plan(CrownState.event());
-        road(g, openedAt, now);
+        if (!narrow) road(g, openedAt, now);
         int ry = y;
         for (int i = 0; i < stops.size(); i++) {
             Stop s = stops.get(i);
             if (s.kind == Kind.HERE && i > 0) ry += PLATE;
-            float t = Motion.progress(now, openedAt, 60 + i * 40L, 520), p = Motion.out(t);
+            float p = Motion.out(Motion.progress(now, openedAt, 60 + i * 40L, 520));
             g.pose().pushMatrix();
-            g.pose().translate(-Motion.slide(t, 18f), 0f);
-            if (s.kind == Kind.HERE) here(g, s, x + INDENT, ry, w - INDENT, hereH, p);
-            else row(g, s, x + INDENT, ry, w - INDENT, p);
+            g.pose().translate((p - 1f) * 18f, 0f);
+            if (s.kind == Kind.HERE) here(g, s, x + indent, ry, w - indent, hereH, p);
+            else row(g, s, x + indent, ry, w - indent, p);
             g.pose().popMatrix();
             ry += (s.kind == Kind.HERE ? hereH : rowH) + gap;
         }
@@ -168,7 +180,7 @@ final class Route {
                 case HERE -> Kit.diamond(g, cx - 6, mid - 6, 13, grown);
                 case DONE, FOLDED -> Kit.diamond(g, cx - 4, mid - 4, 9, grown);
                 default -> {
-                    Kit.rhombus(g, cx - 4, mid - 4, 9, Ink.a(grown, Ink.mix(GATE_RGB, Ink.WHITE, 0.55f)));
+                    Kit.rhombus(g, cx - 4, mid - 4, 9, Ink.a(grown, Ink.mix(COMING_RGB, Ink.WHITE, 0.55f)));
                     Kit.rhombus(g, cx - 3, mid - 3, 7, Ink.a(grown, Ink.INK));
                 }
             }
@@ -178,42 +190,45 @@ final class Route {
     }
 
     private void row(GuiGraphics g, Stop s, int rx, int ry, int rw, float p) {
-        boolean closed = s.kind == Kind.GATE, folded = s.kind == Kind.FOLDED;
-        int rgb = s.game == null ? GATE_RGB : Ink.dark(s.game.rgb(), 0.30f);
-        Kit.strip(g, rx + (folded ? 0 : tile), ry, rw - (folded ? 0 : tile), rowH, rgb, closed || folded ? p * 0.8f : p, 6);
-        if (closed) {
-            gate(g, rx, ry, p);
-        } else if (s.game != null) {
-            s.game.drawChecker(g, rx, ry, tile, rowH, 0f, p);
-            int cell = Math.max(16, rowH);
-            s.game.drawIcon(g, rx + (tile - cell) / 2, ry + Math.floorDiv(rowH - cell, 2), cell, p);
-        }
-        int tx = rx + (folded ? 7 : tile + 5), ty = ry + (rowH - 8) / 2 + (rowH % 2 == 0 ? 0 : 1);
-        int colour = closed || folded ? Ink.quietOn(rgb) : Ink.CREAM;
-        Type.on(g, Type.fit(s.name, Type.TITLE, rw - (tx - rx) - (closed || folded ? 8 : rowH < 14 ? 26 : 30)), tx, ty, Ink.a(p, colour), rgb, Type.LEFT);
-        int end = rx + rw - 25, icon = ry + Math.floorDiv(rowH - 16, 2);
-        if (s.kind == Kind.FINALE) {
-            Icon.large(g, "crown_points", end, icon, p);
-        } else if (s.kind == Kind.DONE) {
-            int place = CrownState.hideScores() ? 0 : Evening.place(s.game == null ? s.name : s.game.id());
-            if (place > 0 && rowH < 14) Type.on(g, Type.title(Type.ordinal(place)), end + 8, ty, Ink.a(p, place <= 3 ? Ink.GOLD_LIGHT : Ink.CREAM), rgb, Type.CENTER);
-            else if (place > 0) Icon.place(g, place, end, icon, p, rgb);
-            else Icon.sized(g, "check", end, icon, 16f, p * 0.8f);
+        boolean coming = s.kind == Kind.COMING, folded = s.kind == Kind.FOLDED;
+        int rgb = s.game == null ? COMING_RGB : Ink.dark(s.game.rgb(), 0.30f), slant = narrow ? 4 : 6;
+        Kit.strip(g, rx + (folded ? 0 : tile), ry, rw - (folded ? 0 : tile), rowH, rgb, p, slant);
+        if (!folded) emblem(g, s.game, rx, ry, p);
+        int tx = rx + (folded ? 7 : tile + (narrow ? 2 : 5)), ty = ry + (rowH - 8) / 2 + (rowH % 2 == 0 ? 0 : 1);
+        int end = rx + rw - (coming || folded ? 8 : mark(g, s, rx + rw, ry, ty, rgb, p));
+        Type.on(g, Type.fit(s.name, Type.TITLE, end - tx), tx, ty, Ink.a(p, coming || folded ? Ink.quietOn(rgb) : Ink.CREAM), rgb, Type.LEFT);
+    }
+
+    /** The head of a row: the game's icon on its own colours, the pack's question mark while nobody has picked one. */
+    private void emblem(GuiGraphics g, Games.Game game, int px, int py, float p) {
+        int cell = Math.max(16, rowH);
+        float ix = px + (tile - cell) / 2f, iy = py + Math.floorDiv(rowH - cell, 2);
+        if (game == null) {
+            Draw.rect(g, px, py, tile, rowH, Ink.a(p, Ink.ROYAL), Ink.a(p, Ink.dark(Ink.ROYAL, 0.15f)));
+            Icon.sized(g, "unknown", ix, iy, cell, p);
+        } else {
+            game.drawChecker(g, px, py, tile, rowH, p);
+            game.drawIcon(g, ix, iy, cell, p);
         }
     }
 
-    /** A portcullis let down over a game nobody has picked yet. */
-    private void gate(GuiGraphics g, int gx, int gy, float p) {
-        Draw.begin();
-        Draw.fill(g, gx, gy, gx + tile, gy + rowH, Ink.a(p, Ink.INK));
-        int bar = Ink.a(p, 0x5E7FCB), shade = Ink.a(p, 0x2C4687);
-        for (int bx = gx + 2; bx < gx + tile - 2; bx += 5) {
-            Draw.fill(g, bx, gy, bx + 1, gy + rowH - 2, bar);
-            Draw.fill(g, bx + 1, gy, bx + 2, gy + rowH - 3, shade);
+    /** What stands at the end of a row: your team's place, a check mark while that is not known, the cup of the finale. */
+    private int mark(GuiGraphics g, Stop s, int right, int ry, int ty, int rgb, float p) {
+        int cell = narrow ? 19 : 25, icon = ry + Math.floorDiv(rowH - 16, 2);
+        if (s.kind == Kind.FINALE) {
+            Icon.large(g, "crown_points", right - cell, icon, p);
+        } else if (s.place == 0) {
+            Icon.sized(g, "check", right - cell, icon, 16f, p * 0.8f);
+        } else if (s.place <= 3 && !narrow && rowH >= 14) {
+            Icon.large(g, s.place == 1 ? "medal_gold" : s.place == 2 ? "medal_silver" : "medal_bronze", right - cell, icon, p);
+        } else {
+            Component place = Type.title(Type.ordinal(s.place));
+            int colour = Ink.a(p, s.place <= 3 ? Ink.GOLD_LIGHT : Ink.CREAM);
+            if (narrow) Type.on(g, place, right - 3, ty, colour, rgb, Type.RIGHT);
+            else Type.on(g, place, right - cell + 8, ty, colour, rgb, Type.CENTER);
+            if (narrow) return Type.width(place) + 5;
         }
-        Draw.fill(g, gx, gy + rowH / 3, gx + tile, gy + rowH / 3 + 2, shade);
-        Draw.fill(g, gx, gy + rowH / 3, gx + tile, gy + rowH / 3 + 1, bar);
-        Draw.end(g);
+        return cell + (narrow ? 1 : 5);
     }
 
     // ---- where you are ----
@@ -222,7 +237,7 @@ final class Route {
         CrownState.Event e = CrownState.event();
         int rgb = s.game == null ? Ink.ROYAL : Ink.dark(s.game.rgb(), 0.45f);
         Kit.panel(g, bx, by, bw, bh, rgb, p, 4, Kit.DIAGONAL, true);
-        if (s.game != null) s.game.drawChecker(g, bx + 2, by + bh - 7, bw - 4 - 4, 4, 0f, p * 0.9f);
+        if (s.game != null) s.game.drawChecker(g, bx + 2, by + bh - 7, bw - 4 - 4, 4, p * 0.9f);
 
         List<Fact> facts = facts(e, s);
         boolean wide = bh < 76 && bw >= 140;
@@ -241,7 +256,7 @@ final class Route {
             picture(g, s, bx + 6, top, bw - 12, textY - top - 2, p);
             facts(g, facts, bx + 5, textY + 1, textW, rgb, p, true);
         }
-        Kit.titlePlate(g, heading(e, s), bx + 7, by - 5, p, -1f);
+        Kit.titlePlate(g, heading(e, s), bx + 7, by - 5, p);
     }
 
     private static String heading(CrownState.Event e, Stop s) {

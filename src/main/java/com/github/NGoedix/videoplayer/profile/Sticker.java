@@ -49,7 +49,7 @@ record Sticker(String id, String name, String art, int w, int h, String rule, Fu
             count("coins_10000", "Treasure", "pirate", 23, 20, "Earn 10,000 coins over your career", 10_000, c -> c.profile.coins()),
             count("carry", "Heavy lifter", "weightlifting", 36, 20, "Bring in 30% of your team's coins on average", 30,
                     c -> (int) Math.round(c.profile.carry())),
-            count("mvp", "Too cool", "daredevil", 20, 20, "Hold the record for coins in one event", 1, c -> c.has("event_mvp") ? 1 : 0));
+            count("mvp", "Too cool", "daredevil", 20, 20, "Hold the record for coins in one event", 1, c -> c.profile.coinRecord() ? 1 : 0));
 
     static final List<Sticker> LIFE = List.of(
             count("events_1", "First steps", "movement_player", 20, 20, "Play your first event", 1, c -> c.profile.events()),
@@ -58,13 +58,7 @@ record Sticker(String id, String name, String art, int w, int h, String rule, Fu
             count("same_team", "Loyal", "bffs", 36, 36, "Play for the same team twice", 2, c -> c.sameTeam),
             count("teams_5", "Zoo keeper", "best_pet_owner", 20, 20, "Play for 5 different teams", 5, c -> c.teams),
             new Sticker("record", "Big catch", "the_catch", 52, 36, "Reach the all-time top ten of any game",
-                    c -> new Progress(c.recordGame.isEmpty() ? 0 : 1, 1, c.recordGame.isEmpty() ? "" : "Among the best in " + Games.name(c.recordGame))));
-
-    /** Counted by this computer during play, so only its owner has them. */
-    static final List<Sticker> DEEDS = List.of(
-            count("wipe", "Slam dunk", "tactical_dunk", 19, 19, "Finish off a whole team with yours", 1, c -> c.deeds == null ? 0 : c.deeds.wipes()),
-            count("clutch", "Ice cold", "soft_serve", 20, 36, "Win a round as the last one of your team", 1, c -> c.deeds == null ? 0 : c.deeds.clutches()),
-            count("flawless", "High five", "team_building", 20, 20, "Win a round without losing anyone", 1, c -> c.deeds == null ? 0 : c.deeds.flawless()));
+                    c -> record(c.profile.recordGame())));
 
     /** One per game of the event, by game id. */
     static final Map<String, Sticker> GAMES = new LinkedHashMap<>();
@@ -86,7 +80,6 @@ record Sticker(String id, String name, String art, int w, int h, String rule, Fu
         ALL.addAll(RESULTS);
         ALL.addAll(FIGHTS);
         ALL.addAll(LIFE);
-        ALL.addAll(DEEDS);
         ALL.addAll(GAMES.values());
     }
 
@@ -136,6 +129,10 @@ record Sticker(String id, String name, String art, int w, int h, String rule, Fu
         int have = 0;
         for (Sticker s : RESULTS) if (s.art.startsWith("ace_of") && s.has(c)) have++;
         return new Progress(have, 3, "");
+    }
+
+    private static Progress record(String game) {
+        return new Progress(game.isEmpty() ? 0 : 1, 1, game.isEmpty() ? "" : "Among the best in " + Games.name(game));
     }
 
     private static Progress danger(Career c) {

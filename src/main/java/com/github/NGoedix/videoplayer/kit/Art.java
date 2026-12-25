@@ -1,8 +1,5 @@
 package com.github.NGoedix.videoplayer.kit;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
@@ -12,7 +9,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.joml.Matrix3x2fStack;
 
-import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,9 +20,6 @@ import java.util.Map;
 public final class Art {
 
     private static final Map<String, Identifier> FOUND = new HashMap<>();
-    /** Pictures the pack does not keep square; everything else drawn by name is. */
-    private static final Map<String, int[]> ODD_SIZES = Map.of("_fonts/builds_icon", new int[]{16, 14}, "_fonts/wetness", new int[]{7, 9});
-    private static Map<Integer, String> glyphs;
 
     private Art() {}
 
@@ -40,7 +33,6 @@ public final class Art {
             @Override
             public void onResourceManagerReload(ResourceManager manager) {
                 FOUND.clear();
-                glyphs = null;
             }
         });
     }
@@ -55,37 +47,11 @@ public final class Art {
     }
 
     /**
-     * Which picture a character of the pack's {@code mcc:icon} font shows ({@code _fonts/team_winter/red}), or null.
-     * This is how a team icon sent by the server becomes a crisp texture.
-     */
-    public static String glyph(String s) {
-        if (s == null || s.isEmpty()) return null;
-        if (glyphs == null) {
-            glyphs = new HashMap<>();
-            Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("mcc", "font/icon.json")).ifPresent(r -> {
-                try (Reader in = r.openAsReader()) {
-                    for (JsonElement e : JsonParser.parseReader(in).getAsJsonObject().getAsJsonArray("providers")) {
-                        JsonObject p = e.getAsJsonObject();
-                        if (!p.has("file") || !p.has("chars")) continue;
-                        String file = p.get("file").getAsString();
-                        glyphs.put(p.getAsJsonArray("chars").get(0).getAsString().codePointAt(0),
-                                file.substring(file.indexOf(':') + 1, file.length() - 4));
-                    }
-                } catch (Exception ignored) {
-                    // another server's pack with its own idea of this font
-                }
-            });
-        }
-        return glyphs.get(s.codePointAt(0));
-    }
-
-    /**
      * Draws a square picture ({@code texels} wide) in a cell of {@code cell} GUI pixels at the nearest size where every
      * texel covers whole screen pixels, centred in the cell. 16 px art therefore stays sharp at any GUI scale.
      */
     public static void crisp(GuiGraphics g, String path, float x, float y, int texels, float cell, int argb) {
-        int[] size = ODD_SIZES.get(path);
-        crisp(g, pack(path), x, y, size == null ? texels : size[0], size == null ? texels : size[1], cell, cell, argb);
+        crisp(g, pack(path), x, y, texels, texels, cell, cell, argb);
     }
 
     /** The same for a picture of any shape: the largest whole-pixel size that is about as big as {@code w x h}. */
@@ -113,7 +79,7 @@ public final class Art {
     }
 
     /** Real screen pixels per unit of the current pose. */
-    public static float screenPixels(GuiGraphics g) {
+    private static float screenPixels(GuiGraphics g) {
         Matrix3x2fStack pose = g.pose();
         float scale = (float) Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01());
         return Math.max(0.01f, scale * Minecraft.getInstance().getWindow().getGuiScale());

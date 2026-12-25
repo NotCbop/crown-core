@@ -4,7 +4,7 @@
   "version": "${version}",
 
   "name": "CrownCore",
-  "description": "The Crown Championship on your screen: a HUD for every game, the player list, results, records, past events, replays and more.",
+  "description": "For the Crown Championship: the event's games on the pause menu, your sticker album, the broadcast scoreboard, kill feed and loading screens.",
   "authors": [
     "cbop"
   ],

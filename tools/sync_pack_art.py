@@ -1,6 +1,6 @@
-"""Copies the event resource pack's own art into the mod, so menus, replays and the title screen can show it while the
-server's pack is not loaded. While it is loaded the mod uses the pack's files (see kit/Art.java), so a seasonal
-change on the server shows up without a mod update.
+"""Copies the event resource pack's own art into the mod, so the album can show it while the server's pack is not loaded.
+While it is loaded the mod uses the pack's files (see kit/Art.java), so a seasonal change on the server shows up without a
+mod update. A new picture in kit/Icon.java, state/Games.java or profile/Sticker.java has to be added here as well.
 
     python tools/sync_pack_art.py [path to the Crown-Championships pack]
 """
@@ -13,50 +13,45 @@ SRC = PACK / "assets/mcc/textures"
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/crown"
 OUT = ASSETS / "textures/pack"
 
+ICONS = "accept coin crown dome finish_flag home kills medals player star time unknown winner".split()
 TEAMS = "red orange yellow lime green cyan aqua blue purple pink".split()
 GAMES = ("ace_race battle_box bingo_but_fast build_mart dodgebolt grid_runners hole_in_the_wall meltdown parkour_tag "
-         "parkour_warrior railroad_rush rocket_spleef sands_of_time sky_battle survival_games tgttosawaf tgttos").split()
-SKIP_FONTS = {"conehead_1", "conehead_2", "default", "logo", "tab_logo", "noxcrew", "line_break", "vote_1", "vote_2"}
-MOMENTS = ("build_complete course_complete double_kill freeze golden_build_complete lap_complete level_complete multi_freeze "
-           "personal_record quadra_kill rampage room_complete single_kill triple_kill world_record").split()
+         "parkour_warrior railroad_rush rocket_spleef sands_of_time sky_battle survival_games tgttos").split()
+STRIPS = ("ace_race battle_box bingo build_mart grid_runners hitw meltdown parkour_tag parkour_warrior railroad_rush "
+          "rocket_spleef_rush sands_of_time sky_battle survival_games tgttos").split()
+STICKERS = ("ace_of_diamonds ace_of_hearts ace_of_spades bait best_pet_owner bffs blast_off boxer daredevil dodger dynamighty "
+            "full_deck hardcore movement_player pirate reach_for_the_sky sky_high sniper soft_verge swordsman the_catch "
+            "therminator weightlifting world_traveller").split()
+SPECIALISTS = ("ace_race battle_box bingo_but_fast build_mart grid_runners hole_in_the_wall meltdown parkour_tag parkour_warrior "
+               "sky_battle tgttos").split()
 
 
 def wanted():
-    for f in sorted((SRC / "_fonts").glob("*.png")):
-        n = f.stem
-        if n in SKIP_FONTS or n.startswith(("black_box", "generic_", "minecraft_", "hub_", "pixel_", "coin_particles", "mcc")):
-            continue
-        if n.endswith("_big") and n[:-4] in GAMES or n in ("skyblockle", "skyblockle_big"):
-            continue
-        yield f"_fonts/{n}"
+    for i in ICONS:
+        yield f"_fonts/{i}"
+    for metal in ("gold", "silver", "bronze"):
+        yield f"_fonts/parkour_warrior/medal_{metal}"
     for g in GAMES:
+        yield f"_fonts/{g}"
         yield f"_fonts/game_icons/game_{g}"
+    for s in STRIPS:
+        yield f"games/{s}_anim"
     for t in TEAMS:
-        yield f"_fonts/team/{t}"
-        yield f"_fonts/team/{t}_gray"
-        yield f"_fonts/team/{t}_glow"
-        yield f"_fonts/team_flag/{t}"
-        for season in ("team_winter", "team_halloween"):
-            yield f"_fonts/{season}/{t}"
-            yield f"_fonts/{season}/{t}_glow"
-            yield f"_fonts/{season}/{t}_spec_gray"
+        yield from (f"_fonts/team/{t}", f"_fonts/team/{t}_gray", f"_fonts/team_winter/{t}", f"_fonts/team_halloween/{t}")
     yield "_fonts/team/spectator"
-    for m in MOMENTS:
-        yield f"_fonts/action_bar/{m}/7"
-    for d in ("_fonts/emojis", "_fonts/parkour_warrior", "stickers/icon", "island_interface/generic", "island_interface/misc",
-              "island_interface/settings", "island_interface/social/session", "island_interface/social/session/settings", "games"):
-        for f in sorted((SRC / d).glob("*.png")):
-            if "noxcrew" in f.stem or "youtube" in f.stem or f.stem.endswith(("_text", "_glow")) and d != "_fonts/emojis":
-                continue
-            yield f"{d}/{f.stem}"
-    yield from ("shield", "locked_safe", "lucky_dip", "slingshot", "fire_bomb", "_fonts/level_up/18")
+    for s in STICKERS:
+        yield f"stickers/icon/{s}"
+    for g in SPECIALISTS:
+        yield f"stickers/icon/{g}_player"
+    yield from ("island_interface/generic/sticker_previous", "island_interface/generic/sticker_next",
+                "island_interface/social/session/browser", "island_interface/social/session/map_standard")
 
 
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     n = size = 0
-    for name in dict.fromkeys(wanted()):
+    for name in wanted():
         src = SRC / f"{name}.png"
         if not src.exists():
             print("not in the pack:", name)
@@ -64,9 +59,6 @@ def main():
         dst = OUT / f"{name}.png"
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
-        meta = src.with_suffix(".png.mcmeta")
-        if meta.exists():
-            shutil.copyfile(meta, dst.with_suffix(".png.mcmeta"))
         n += 1
         size += src.stat().st_size
     shutil.copyfile(PACK / "assets/mcc/font/hud.ttf", ASSETS / "font/hud.ttf")

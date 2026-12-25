@@ -1,7 +1,6 @@
 package com.github.NGoedix.videoplayer.profile;
 
 import com.github.NGoedix.videoplayer.kit.Art;
-import com.github.NGoedix.videoplayer.kit.CrownScreen;
 import com.github.NGoedix.videoplayer.kit.Draw;
 import com.github.NGoedix.videoplayer.kit.Icon;
 import com.github.NGoedix.videoplayer.kit.Ink;
@@ -9,9 +8,7 @@ import com.github.NGoedix.videoplayer.kit.Kit;
 import com.github.NGoedix.videoplayer.kit.Motion;
 import com.github.NGoedix.videoplayer.kit.Sfx;
 import com.github.NGoedix.videoplayer.kit.Type;
-import com.github.NGoedix.videoplayer.kit.widget.CrownField;
 import com.github.NGoedix.videoplayer.web.Archive;
-import com.github.NGoedix.videoplayer.web.GameRecords;
 import com.github.NGoedix.videoplayer.web.Loaded;
 import com.github.NGoedix.videoplayer.web.PlayerProfile;
 import net.minecraft.client.Minecraft;
@@ -20,17 +17,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 /**
  * Somebody's career as an open sticker album. The book has one fixed size and is drawn at the largest whole number of
  * screen pixels that fits, so it looks the same at every GUI scale; when two pages would get too small it shows one.
  */
-final class AlbumScreen extends CrownScreen {
+public final class AlbumScreen extends Screen {
 
     private static final int COVER = 6, FOLD = 4, BOOK_H = Page.H + 2 * COVER, SIDE = 27, TURN_MS = 480;
     private static final int TITLE_ROOM = 32, FOOT_ROOM = 18, TIP_W = 166;
@@ -41,12 +39,13 @@ final class AlbumScreen extends CrownScreen {
     private static final List<Divider> DIVIDERS = List.of(new Divider("Career", "person", 0, 0),
             new Divider("Stickers", "star", 1, 2), new Divider("Events and games", "flag", 4, 4));
 
+    private final Screen parent;
     private final UUID id;
     private final String name;
-    private final AlbumDemo.Shelf demo;
     private final Album album;
     private final List<Page> pages;
 
+    private long openedAt;
     private boolean single;
     private boolean chrome;
     private float scale, bookX, bookY;
@@ -55,43 +54,58 @@ final class AlbumScreen extends CrownScreen {
     private int page;
     private int from;
     private long turnedAt;
-    private CrownField search;
+    private SearchField search;
     private boolean searching;
-    private PlayerProfile seenProfile, seenYou;
-    private GameRecords seenRecords;
+    private PlayerProfile seen, seenYou;
     private String trouble = "";
     private boolean waiting = true;
     private Tip tip;
     private long tipAt;
 
-    /** Either argument may be null, not both. */
-    AlbumScreen(Screen parent, UUID id, String name) {
-        this(parent, id, name, null);
-    }
-
-    AlbumScreen(Screen parent, UUID id, String name, AlbumDemo.Shelf demo) {
-        super("Sticker album", parent, Backdrop.PAGE);
-        User self = Minecraft.getInstance().getUser();
-        boolean own = demo != null ? demo.own() : self.getProfileId().equals(id) || self.getName().equalsIgnoreCase(name);
-        this.id = own && id == null ? self.getProfileId() : id;
+    /** @param id by uuid, else by {@code name}; one of them may be null */
+    private AlbumScreen(Screen parent, UUID id, String name) {
+        super(Component.literal(own(id, name) ? "My album" : "Sticker album"));
+        this.parent = parent;
+        this.id = own(id, name) && id == null ? Minecraft.getInstance().getUser().getProfileId() : id;
         this.name = name;
-        this.demo = demo;
-        album = new Album(this.id, name, own, demo != null || Archive.demo);
-        if (demo != null) album.alreadyStuck(demo.stuck());
+        album = new Album(this.id, name, own(id, name));
         pages = List.of(new PlayerPage(album), new StickerPage(album, "Results", 0x1B4FB8, Sticker.RESULTS),
                 new StickerPage(album, "Fights and coins", 0x8C2323, Sticker.FIGHTS),
-                new StickerPage(album, "Crown life", 0x1A7040, own ? join(Sticker.LIFE, Sticker.DEEDS) : Sticker.LIFE),
-                new SeasonPage(album), new GamesPage(album));
+                new StickerPage(album, "Crown life", 0x1A7040, Sticker.LIFE), new SeasonPage(album), new GamesPage(album));
     }
 
-    private static List<Sticker> join(List<Sticker> a, List<Sticker> b) {
-        return Stream.concat(a.stream(), b.stream()).toList();
+    /** Your own; Esc goes back to {@code parent}. */
+    public static AlbumScreen mine(Screen parent) {
+        User self = Minecraft.getInstance().getUser();
+        return new AlbumScreen(parent, self.getProfileId(), self.getName());
+    }
+
+    private static boolean own(UUID id, String name) {
+        User self = Minecraft.getInstance().getUser();
+        return self.getProfileId().equals(id) || self.getName().equalsIgnoreCase(name);
+    }
+
+    @Override
+    public void added() {
+        openedAt = Motion.now();
+        Sfx.play("ui_open");
+    }
+
+    @Override
+    public void onClose() {
+        Sfx.play("ui_close");
+        minecraft.setScreen(parent);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
     }
 
     // ---- layout ----
 
     @Override
-    protected void build() {
+    protected void init() {
         float px = minecraft.getWindow().getGuiScale();
         int two = 2 * (Page.W + COVER) + FOLD, one = Page.W + 2 * COVER;
         chrome = true;
@@ -112,9 +126,7 @@ final class AlbumScreen extends CrownScreen {
         from = page;
         search = null;
         if (chrome && width >= 400) {
-            search = new CrownField(width - 142, 7, 128, "search", "Find a player", "", s -> {});
-            search.setMaxLength(16);
-            addRenderableWidget(search);
+            addRenderableWidget(search = new SearchField(width - 142, 7, 128));
         }
     }
 
@@ -131,44 +143,53 @@ final class AlbumScreen extends CrownScreen {
     // ---- data ----
 
     private void refresh() {
-        if (demo != null) {
-            if (album.career != null) return;
-            album.update(demo.career());
-            album.you = demo.you();
-            waiting = false;
-            return;
-        }
         Loaded<PlayerProfile> data = Archive.peekProfile(id, name);
-        GameRecords records = Archive.peekRecords().value();
         trouble = data.error();
         waiting = data.loading();
-        if (data.ready() && (data.value() != seenProfile || records != seenRecords)) {
-            seenProfile = data.value();
-            album.update(new Career(seenProfile, records, album.own ? AlbumStore.deeds(id) : null));
-        }
-        if (!album.own) {
-            User self = minecraft.getUser();
-            PlayerProfile you = Archive.peekProfile(self.getProfileId(), self.getName()).value();
-            if (you != null && you.known() && (you != seenYou || records != seenRecords)) album.you = new Career(seenYou = you, records, null);
-        }
-        seenRecords = records;
+        if (data.ready() && data.value() != seen) album.update(new Career(seen = data.value()));
+        if (album.own) return;
+        User self = minecraft.getUser();
+        PlayerProfile you = Archive.peekProfile(self.getProfileId(), self.getName()).value();
+        if (you != null && you.known() && you != seenYou) album.you = new Career(seenYou = you);
     }
 
     // ---- painting ----
 
     @Override
-    protected void paint(GuiGraphics g, int mouseX, int mouseY, long now) {
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        Draw.resetClips();
+        long now = Motion.now();
+        paint(g, mouseX, mouseY, now);
+        super.render(g, mouseX, mouseY, delta);
+        card(g, mouseX, mouseY, now);
+    }
+
+    /** Crown's backdrop: royal blue enamel cut by two broad beams of light, darker towards the lower corners. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        float w = width, h = height, lean = h * 0.55f, back = lean * 0.3f;
+        Draw.rect(g, 0, 0, w, h, Ink.solid(0x1B57D2), Ink.solid(0x133F9F));
+        int beam = Ink.a(0.16f, 0x7FB2FF), end = Ink.a(0.02f, 0x7FB2FF);
+        for (float[] x : new float[][]{{0.60f, 0.86f}, {0.92f, 0.97f}, {0.04f, 0.16f}}) {
+            Draw.quad(g, w * x[0] + lean, 0, beam, w * x[1] + lean, 0, beam, w * x[1] - back, h, end, w * x[0] - back, h, end);
+        }
+        int low = Ink.a(0.55f, 0x0E2F7C);
+        Draw.poly(g, low, 0, h * 0.62f, w * 0.26f, h, 0, h);
+        Draw.poly(g, low, w, h * 0.55f, w, h, w * 0.72f, h);
+    }
+
+    private void paint(GuiGraphics g, int mouseX, int mouseY, long now) {
         refresh();
         if (chrome) {
-            titlePlate(g, album.own ? "My album" : "Sticker album", 14);
-            footnote(g, searching ? "Looking for that player..." : album.career != null && !trouble.isEmpty() ? "Saved earlier. " + trouble
+            Kit.hangingPlate(g, Type.title(getTitle().getString()), 14, openedAt, now);
+            help(g, searching ? "Looking for that player..." : album.career != null && !trouble.isEmpty() ? "Saved earlier. " + trouble
                     : page < 4 && (page > 0 || !single) ? "Point at a sticker to see how to get it. The arrow keys turn the pages."
-                    : "The arrow keys turn the pages.");
+                    : "The arrow keys turn the pages.", now);
         }
-        float open = Motion.out(Motion.progress(now, openedAt(), 60, 620));
+        float open = Motion.out(Motion.progress(now, openedAt, 60, 620));
         boolean still = open > 0.98f && turning(now) >= 1f;
         g.pose().pushMatrix();
-        g.pose().translate(bookX, bookY + (Motion.reduced() ? 0f : (1f - open) * (height - bookY)));
+        g.pose().translate(bookX, bookY + (1f - open) * (height - bookY));
         g.pose().scale(scale, scale);
         float mx = still ? toBookX(mouseX) : AWAY, my = still ? toBookY(mouseY) : AWAY;
         dividers(g, mx, my);
@@ -176,6 +197,12 @@ final class AlbumScreen extends CrownScreen {
         pages(g, mx, my, now, still);
         arrows(g, mx, my);
         g.pose().popMatrix();
+    }
+
+    /** One quiet line along the bottom edge. */
+    private void help(GuiGraphics g, String text, long now) {
+        float in = Motion.out(Motion.progress(now, openedAt, 135, 520));
+        Type.on(g, Type.fit(text, FontDescription.DEFAULT, width - 28), 14, height - 14, Ink.a(in, Ink.quietOn(Ink.ROYAL)), Ink.DEEP, Type.LEFT);
     }
 
     private float toBookX(double x) {
@@ -207,7 +234,7 @@ final class AlbumScreen extends CrownScreen {
     /** A turning sheet is an edge that sweeps across the book with the new pages coming out behind it. */
     private void pages(GuiGraphics g, float mx, float my, long now, boolean still) {
         float t = turning(now);
-        if (t >= 1f || Motion.reduced()) {
+        if (t >= 1f) {
             from = page;
             open(g, page, mx, my, now, still);
             return;
@@ -324,13 +351,12 @@ final class AlbumScreen extends CrownScreen {
         turnedAt = Motion.now();
         tip = null;
         minecraft.getNarrator().saySystemNow(pages.get(page).title() + (single ? "" : ", " + pages.get(page + 1).title()));
-        Sfx.ui("ui_open");
+        Sfx.play("ui_open");
     }
 
     // ---- the card at the mouse ----
 
-    @Override
-    protected void paintOver(GuiGraphics g, int mouseX, int mouseY, long now) {
+    private void card(GuiGraphics g, int mouseX, int mouseY, long now) {
         Tip found = turning(now) < 1f ? null : tipAt(toBookX(mouseX), toBookY(mouseY));
         if (found == null) {
             tip = null;
@@ -379,7 +405,7 @@ final class AlbumScreen extends CrownScreen {
         }
         int x = Math.round(Math.max(x0, Math.min(wantX, x1))), y = Math.round(Math.max(y0, Math.min(wantY, y1)));
         g.pose().pushMatrix();
-        g.pose().translate(0f, Motion.reduced() ? 0f : (1f - alpha) * 4f);
+        g.pose().translate(0f, (1f - alpha) * 4f);
         Kit.panel(g, x, y, w, h, Ink.NIGHT, alpha, 4, Kit.DIAGONAL, true);
         Type.on(g, title, x + 8, y + 6, Ink.a(alpha, Ink.GOLD), Ink.NIGHT, Type.LEFT);
         Type.paragraph(g, text, x + 8, y + 18, TIP_W, Ink.a(alpha, Ink.CREAM), Ink.shadowOn(Ink.NIGHT), 1);
