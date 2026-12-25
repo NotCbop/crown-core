@@ -165,7 +165,7 @@ It steps aside on the Crown Championship server so that the event's games fit th
 * Kill feed design inspired by the **[Trident](https://modrinth.com/mod/trident-mcci)** mod and reimplemented using vanilla `GuiGraphics`; kill feed screenshot by **Pe3ep**
 * Loading screen textures from the **Celestesium** mod (MIT), recoloured
 * Video decoding by **[JCodec](https://github.com/jcodec/jcodec)**
-* The font **Pinch** by **ChevyRay**, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), from [FontStruct](https://fontstruct.com/fontstructions/show/1504356/chevyray-pinch); unchanged, only the file is renamed
+* The font **Pinch** by **ChevyRay**, made with FontStruct, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); unchanged, only the file is renamed
 * Game logos, team heads, stickers and icons from the Crown Championship resource pack
 
 Released under the **CC0-1.0** license. That does not cover the font, JCodec and the event's artwork, which keep their own terms.
