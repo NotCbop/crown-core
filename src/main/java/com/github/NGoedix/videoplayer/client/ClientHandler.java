@@ -2,6 +2,7 @@ package com.github.NGoedix.videoplayer.client;
 
 import com.github.NGoedix.videoplayer.Reference;
 import com.github.NGoedix.videoplayer.combat.ArrowPrediction;
+import com.github.NGoedix.videoplayer.cutscene.CutsceneEditor;
 import com.github.NGoedix.videoplayer.killfeed.KillFeed;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedAssets;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedChatListener;
@@ -46,6 +47,9 @@ public class ClientHandler implements ClientModInitializer {
         BroadcastBoard.register();
         BoardCommand.register();
         BoardEditScreen.register();
+
+        // Cutscene editor: mouse timeline for the server's /cutscene (operators only)
+        CutsceneEditor.register();
 
         // Server-controlled F1 hide-GUI block
         HideUiBlocker.register();

@@ -208,6 +208,24 @@ Plugin command: `/loadscreen <target> <seconds> <game|none> [title][|<subtitle>]
 `/loadscreen <target> off` (also a `/crown` subcommand); `|` splits title/subtitle, `;` is
 stripped (it's the body separator).
 
+## Cutscene editor (`com.github.NGoedix.videoplayer.cutscene`) - dev build
+
+The mouse timeline for the server's `/cutscene` (Skript, `cutscenes/cutscene.sk` + `cutscenes/editor.sk` in the server
+project). **The server owns the scene and plays it**; the mod only draws what it is told and sends back what the mouse
+does. Staff only: the script ignores clicks from anyone who is not an operator. Without the mod the same script falls
+back to a boss bar timeline and hotbar tools.
+
+- `CutsceneMessage` - `crown:cutscene`, S2C only, plain UTF-8 JSON. `{"k":"scene",...}` is everything on the timeline
+  (sent after every change), `{"k":"at",...}` the playhead, `{"k":"close"}`. The script checks for this channel in
+  `getListeningPluginChannels()` to know that a player has the editor, so do not rename it.
+- `CutsceneScene` - the parsed scene. Times are ticks and **tick 1 is second 0** (same rule as `cutSeconds()`).
+- `CutsceneEditor` - state, the small HUD timeline while flying, and `send(action, fields)`: vanilla's
+  `ServerboundCustomClickActionPacket` with id `cutscene:<action>`, the same packet the buttons of the script's
+  dialogs send. `cutUi()` in `editor.sk` handles both.
+- `CutsceneEditScreen` - tracks, dragging, zoom, inspector. Holding the right button flies: the cursor is caught
+  through GLFW directly because `MouseHandler.grabMouse()` closes the screen, and the movement keys are passed on by
+  hand. The server closes the screen whenever it locks the player to the camera; `CutsceneEditor.open` reopens it.
+
 ## Crown-server detection (`client/CrownServer.java`)
 
 The kill feed only works on servers running the CrownChampionshipUtils plugin. `CrownServer`
