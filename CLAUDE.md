@@ -13,7 +13,7 @@ Java by JCodec — not WaterMedia), F1 block, resource-pack handling, version ha
 registers **no blocks, items or commands server-side**; the jar is ~5.0 MB (JCodec ~2 MB + the
 bundled clips ~2 MB).
 
-**2.0 was a showcase** (2026-12-25, commit `e2d25f5` on branch `crown-2.0`): a HUD for every game, replays, records,
+**2.0 was a showcase** (2026-12-25, commit `e2d25f5` in `main`'s history): a HUD for every game, replays, records,
 spectating and much more. The owners kept three things from it: **the event on Minecraft's pause menu**, **My album** and
 **the sliding player list**. The rest was removed on purpose, the older cutscene editor with it (last in `ebcf536`; the
 server's `/cutscene` falls back to its boss bar and hotbar tools). Don't bring parts of it back unasked.
