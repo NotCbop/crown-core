@@ -1,6 +1,6 @@
 package com.github.NGoedix.videoplayer.mixin;
 
-import com.github.NGoedix.videoplayer.client.CrownServer;
+import com.github.NGoedix.videoplayer.pause.CrownPause;
 import com.github.NGoedix.videoplayer.pause.EventPanel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -20,7 +20,7 @@ public class PauseScreenMixin {
     @Inject(method = "renderBackground", at = @At("TAIL"))
     private void crown$event(GuiGraphics g, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         PauseScreen menu = (PauseScreen) (Object) this;
-        if (!menu.showsPauseMenu() || !CrownServer.isPresent()) return;
+        if (!menu.showsPauseMenu() || !CrownPause.active()) return;
         if (crown$panel == null) crown$panel = new EventPanel();
         crown$panel.draw(menu, g);
     }

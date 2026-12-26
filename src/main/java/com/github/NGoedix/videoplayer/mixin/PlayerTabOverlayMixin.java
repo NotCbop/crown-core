@@ -1,6 +1,5 @@
 package com.github.NGoedix.videoplayer.mixin;
 
-import com.github.NGoedix.videoplayer.client.CrownServer;
 import com.github.NGoedix.videoplayer.tablist.SlidingTab;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -34,7 +33,7 @@ public abstract class PlayerTabOverlayMixin {
     /** The boxes are the fills in this one colour; the lighter bars behind the players stay as they are. */
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"))
     private void crown$roundedBox(GuiGraphics graphics, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
-        if (color != Integer.MIN_VALUE || !CrownServer.isPresent()) {
+        if (color != Integer.MIN_VALUE || !SlidingTab.active()) {
             original.call(graphics, x0, y0, x1, y1, color);
             return;
         }

@@ -130,6 +130,9 @@ thread. A new key needs both sides; unknown topics and keys are ignored.
   known. Moved rather than hidden: its sale flag follows that button but is not hidden with it.
 - `AlbumButton` is a Minecraft button under the lowest one of the middle column. It settles again every frame because
   other mods (Mod Menu) move the column after the screen is built.
+- `/crownmenu on|off` is the player's own switch for all of it, the album button too: ask `CrownPause.active()`. Like
+  `/crowntab` it is a `util/UserSwitch`, which is the command, its answers in chat and the saved choice
+  (`config/crown-menu.properties`, `config/crown-tab.properties`) in one.
 - Clean up with `CrownState.onLeave(...)`, not with `mc.execute` in Fabric's DISCONNECT event: Minecraft drops its
   waiting tasks there.
 
@@ -146,7 +149,7 @@ stuck in per account in `config/crown-album.json`. A new sticker is one line in 
 Minecraft's own list with its own content and size; only the box is rounded like the scoreboard's and the whole list
 slides in from the top edge and back out. `GuiTabListMixin` keeps it drawn until it is out, `PlayerTabOverlayMixin` rounds
 the up to three boxes (header, players, footer) as one. The event server lists no players, only a header and footer, so
-the middle box can be one pixel high.
+the middle box can be one pixel high. `/crowntab off` leaves the list entirely to Minecraft (`SlidingTab.active()`).
 
 ## Drawing kit (`kit/`)
 

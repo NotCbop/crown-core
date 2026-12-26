@@ -17,6 +17,7 @@ import com.github.NGoedix.videoplayer.scoreboard.BoardEditScreen;
 import com.github.NGoedix.videoplayer.scoreboard.BoardToggle;
 import com.github.NGoedix.videoplayer.scoreboard.BroadcastBoard;
 import com.github.NGoedix.videoplayer.state.CrownState;
+import com.github.NGoedix.videoplayer.tablist.SlidingTab;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -60,8 +61,11 @@ public class ClientHandler implements ClientModInitializer {
         // Riptide + Depth Strider drag fix (the mixin does the work; this resets the server switch)
         RiptideFix.register();
 
-        // The event's name and games on Minecraft's pause menu, and the way to the album
+        // The event's name and games on Minecraft's pause menu, and the way to the album (/crownmenu on|off)
         CrownPause.register();
+
+        // Minecraft's player list, rounded and sliding (/crowntab on|off)
+        SlidingTab.register();
 
         // Animated game loading overlay (plugin-driven; registered AFTER the kill feed so it draws on top)
         LoadingScreen.register();

@@ -126,6 +126,18 @@ Lets you move and resize the scoreboard. Drag it to move it and drag a corner to
 
 Puts the scoreboard back on the right edge at its normal size.
 
+```text
+/crowntab <on|off>
+```
+
+Switches between the rounded, sliding player list and Minecraft's normal one. Your choice is saved.
+
+```text
+/crownmenu <on|off>
+```
+
+Shows or hides the event and the **My album** button in your pause menu. Your choice is saved.
+
 ---
 
 ## 📡 What the mod shares
@@ -160,7 +172,7 @@ Good to know: with Crown Core installed, server resource packs are accepted auto
 
 ### I use Essential. Where is my character in the pause menu?
 
-It steps aside on the Crown Championship server so that the event's games fit there. The wardrobe is still in Essential's own list on the right.
+It steps aside on the Crown Championship server so that the event's games fit there. The wardrobe is still in Essential's own list on the right. If you would rather have your character, use `/crownmenu off`.
 
 ---
 

@@ -1,15 +1,20 @@
 package com.github.NGoedix.videoplayer.tablist;
 
 import com.github.NGoedix.videoplayer.client.CrownServer;
+import com.github.NGoedix.videoplayer.util.UserSwitch;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 /**
  * Minecraft's own player list on Crown servers: its content and size are left alone, but its box is rounded like the
- * scoreboard's and it slides in from the top edge of the screen and back out again.
+ * scoreboard's and it slides in from the top edge of the screen and back out again. {@code /crowntab off} leaves the list
+ * entirely to Minecraft.
  */
 public final class SlidingTab {
+
+    private static final UserSwitch SWITCH = new UserSwitch("crowntab", "crown-tab.properties", "Player list",
+            "Crown player list on.", "Crown player list off. Use /crowntab on to switch back.");
 
     private static final float IN_MS = 300f, OUT_MS = 200f;
     /** The scoreboard's panel. */
@@ -25,9 +30,18 @@ public final class SlidingTab {
 
     private SlidingTab() {}
 
+    public static void register() {
+        SWITCH.register();
+    }
+
+    /** Whether the list is drawn the Crown way. */
+    public static boolean active() {
+        return SWITCH.on() && CrownServer.isPresent();
+    }
+
     /** Asked once a frame: whether the list is drawn, which is as long as the key is held and until it has slid out. */
     public static boolean visible(boolean held) {
-        if (!CrownServer.isPresent()) {
+        if (!active()) {
             shown = 0f;
             return held;
         }
@@ -41,7 +55,7 @@ public final class SlidingTab {
 
     /** Draws the list where the slide has got to. */
     public static void slide(GuiGraphics g, Runnable list) {
-        if (!CrownServer.isPresent()) {
+        if (!active()) {
             list.run();
             return;
         }
