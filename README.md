@@ -48,6 +48,11 @@ Install Crown Core to get the full Crown Championship experience: a team-coloure
 
 * The player list (Tab) sits in a rounded box like the scoreboard, and slides in from the top and back out.
 
+### 🔱 Trident fix
+
+* Riptide tridents keep their speed in water while you wear Depth Strider boots. Minecraft normally slows them down, which is a bug ([MC-136249](https://bugs.mojang.com/browse/MC-136249)).
+* Only works on the Crown Championship server, and the server can switch it off.
+
 ### 🚧 Update check in the server list
 
 * If the server needs a newer Crown Core than yours, its entry in your server list is blocked off with barriers and shows which version you need.
@@ -163,6 +168,7 @@ It steps aside on the Crown Championship server so that the event's games fit th
 
 * Original **Video Player** mod by **NGoedix**: https://github.com/NGoedix/WatchVideoMod
 * Kill feed design inspired by the **[Trident](https://modrinth.com/mod/trident-mcci)** mod and reimplemented using vanilla `GuiGraphics`; kill feed screenshot by **Pe3ep**
+* Trident fix based on **[Riptide Depth Strider Fix](https://github.com/Thijmer/riptide-depth-strider-fix/)** by **Thijmer** (CC0)
 * Loading screen textures from the **Celestesium** mod (MIT), recoloured
 * Video decoding by **[JCodec](https://github.com/jcodec/jcodec)**
 * The font **Pinch** by **ChevyRay**, made with FontStruct, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); unchanged, only the file is renamed

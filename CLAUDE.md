@@ -323,6 +323,21 @@ config `mod-version.required` / `download-url`, only while `mod-version.action` 
 - Versions compare part by part as numbers (`1.1.10` > `1.1.9`). Mod builds before 1.1.3 do not know the marker, and
   direct connect / a list that was never refreshed has no ping, so the plugin's join check stays as the fallback.
 
+## Riptide + Depth Strider fix (`mixin/RiptideDepthStriderMixin`, `client/RiptideFix`)
+
+Fixes MC-136249 (riptiding through water with Depth Strider loses much of its speed). Depth
+Strider pulls `travelInWater`'s horizontal friction factor from 0.8 (0.9 sprinting) toward 0.546
+and compensates with swim speed, which doesn't help riptide momentum. While the local player is
+riptiding, the mixin restores the normal factor (`@ModifyVariable` on the first float local at the
+`getSpeed()` call; checked against 1.21.11 bytecode). Same approach as Thijmer's
+riptide-depth-strider-fix (CC0). Client-only: player movement is client-side, so no server change.
+Active only on a Crown server; the plugin can send `riptidefix off` (e.g. if a movement anticheat
+like Grim flags it), and the switch resets to on at disconnect.
+
+It changes how water sections play. One Riptide I throw, measured in 1.21.11 without / with the fix: Depth Strider I
+4.7 / 5.9 blocks (sprint-swimming 11.6 / 17.1), Depth Strider III 3.1 / 5.9. Ace Race puts everybody in Depth Strider I,
+so all players need a build with the fix (`mod-version.required`), and a map that gets too fast needs `/crown riptidefix off`.
+
 ## Resource-pack failure reporter (`com.github.NGoedix.videoplayer.packlog`)
 
 When a server-sent resource pack fails on a client, this uploads the tail of `logs/latest.log` to

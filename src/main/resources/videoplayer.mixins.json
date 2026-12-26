@@ -16,6 +16,7 @@
     "PacketErrorMixin",
     "PauseScreenMixin",
     "PlayerTabOverlayMixin",
+    "RiptideDepthStriderMixin",
     "ScoreboardMixin",
     "ServerDataMixin",
     "ServerEntryMixin",

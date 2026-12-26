@@ -57,6 +57,9 @@ public class ClientHandler implements ClientModInitializer {
         // Server-controlled F1 hide-GUI block
         HideUiBlocker.register();
 
+        // Riptide + Depth Strider drag fix (the mixin does the work; this resets the server switch)
+        RiptideFix.register();
+
         // The event's name and games on Minecraft's pause menu, and the way to the album
         CrownPause.register();
 

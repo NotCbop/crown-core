@@ -3,6 +3,7 @@ package com.github.NGoedix.videoplayer.network;
 import com.github.NGoedix.videoplayer.anticheat.AntiCheatScanner;
 import com.github.NGoedix.videoplayer.client.CrownServer;
 import com.github.NGoedix.videoplayer.client.HideUiBlocker;
+import com.github.NGoedix.videoplayer.client.RiptideFix;
 import com.github.NGoedix.videoplayer.killfeed.KillFeed;
 import com.github.NGoedix.videoplayer.killfeed.KillFeedChatListener;
 import com.github.NGoedix.videoplayer.loading.LoadingScreen;
@@ -16,8 +17,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 /**
  * The {@code crown:play} plugin channel shared with the CrownChampionshipUtils Paper plugin: plain
  * UTF-8 bodies (see {@link PlayBroadcastMessage}). S2C: {@code killfeed on|off}, {@code killmsg <text>},
- * {@code blockf1 on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...}, {@code state;<topic>;<json>}
- * (see {@link CrownState}). C2S: {@code version;<mod version>}, {@code hello;state}, {@code acreport;...}.
+ * {@code blockf1 on|off}, {@code riptidefix on|off}, {@code board on|off}, {@code loadscreen;...}, {@code acscan;...},
+ * {@code state;<topic>;<json>} (see {@link CrownState}). C2S: {@code version;<mod version>}, {@code hello;state}, {@code acreport;...}.
  */
 public class PacketHandler {
 
@@ -76,6 +77,14 @@ public class PacketHandler {
                 String[] bf = body.split("\\s+");
                 boolean on = bf.length < 2 || parseOnOff(bf[1]);
                 context.client().execute(() -> HideUiBlocker.setBlocked(on));
+                return;
+            }
+
+            // "riptidefix on|off" — server-side switch for the Riptide + Depth Strider drag fix.
+            if (body.regionMatches(true, 0, "riptidefix", 0, "riptidefix".length())) {
+                String[] rf = body.split("\\s+");
+                boolean on = rf.length < 2 || parseOnOff(rf[1]);
+                context.client().execute(() -> RiptideFix.setServerEnabled(on));
                 return;
             }
 
